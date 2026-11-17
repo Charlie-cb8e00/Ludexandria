@@ -1,11 +1,5 @@
 package com.ludexandria.dao;
 
-import com.ludexandria.model.Juego;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
-import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.util.ArrayList;
@@ -14,6 +8,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.ludexandria.model.Juego;
 
 @Repository
 public class JuegoDao {
@@ -30,8 +31,8 @@ public class JuegoDao {
         if (d != null) j.setFechaSalida(d.toLocalDate());
         double nota = rs.getDouble("nota_igdb");
         if (!rs.wasNull()) j.setNotaIgdb(nota);
-        int dur = rs.getInt("duracion_minutos");
-        if (!rs.wasNull()) j.setDuracionMinutos(dur);
+        int duracionMinutos = rs.getInt("duracion_minutos");
+        if (!rs.wasNull()) j.setDuracionMinutos(duracionMinutos);
         j.setUrlPortada(rs.getString("url_portada"));
         Timestamp ts = rs.getTimestamp("ultima_actualizacion");
         if (ts != null) j.setUltimaActualizacion(ts.toInstant());
