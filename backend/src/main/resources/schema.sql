@@ -1,3 +1,5 @@
+-- Esquema MySQL simplificado: solo las tablas usadas por la aplicación.
+
 CREATE TABLE IF NOT EXISTS usuario (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   email VARCHAR(180) NOT NULL UNIQUE,
@@ -40,4 +42,13 @@ CREATE TABLE IF NOT EXISTS recomendacion_ia (
   tokens INT NULL,
   fecha TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_rec_usuario FOREIGN KEY (id_usuario) REFERENCES usuario(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS consumo_ia (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  id_usuario BIGINT NOT NULL,
+  fecha DATE NOT NULL,
+  tokens INT NOT NULL DEFAULT 0,
+  CONSTRAINT fk_cons_usuario FOREIGN KEY (id_usuario) REFERENCES usuario(id) ON DELETE CASCADE,
+  CONSTRAINT uq_consumo_dia UNIQUE (id_usuario, fecha)
 );

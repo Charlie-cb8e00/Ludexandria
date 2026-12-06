@@ -1,39 +1,126 @@
-# Ludexandria Backend (Spring Boot)
+# Backend: API y datos
 
-API REST para el frontend React. MySQL + JDBC (JdbcTemplate) + JWT.
+El backend es el servidor de Ludexandria. Recibe peticiones del frontend, comprueba
+la sesión del usuario, aplica las reglas y lee o guarda información en MySQL.
 
-## Requisitos
-- Java 17+
-- Maven 3.9+ (o el wrapper de IntelliJ)
-- MySQL 8 en marcha
+## Iniciar en Windows
+
+Necesitas Java 17+, Maven y MySQL 8. Inicia MySQL y, desde una terminal en `backend`,
+ejecuta:
+
+```powershell
+mvn spring-boot:run
+```
+
+La API estará en <http://localhost:8080> y su documentación interactiva en
+<http://localhost:8080/swagger-ui.html>.
+
+Para arrancar el frontend, sigue [su guía](../frontend/README.md).
 
 ## Configuración
-Edita `src/main/resources/application.properties`:
-- `spring.datasource.username` / `password`
-- Opcional: variables `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET`, `IA_API_KEY`
 
-Al arrancar, `schema.sql` crea las tablas si no existen (con `createDatabaseIfNotExist=true` en la URL).
+Los valores de desarrollo están en
+[`src/main/resources/application.properties`](./src/main/resources/application.properties).
+Por defecto, MySQL usa `localhost`, usuario `root` y contraseña `root`. La app crea la
+base `ludexandria` y las tablas que falten; no borra los datos existentes.
+Estas credenciales predeterminadas son solo para desarrollo local.
 
-Si las tablas no se crean solas, ejecuta a mano el contenido de `schema.sql` en MySQL.
+En un servidor real, configura estos valores como variables de entorno:
 
-## Arranque en IntelliJ
-1. File → Open → carpeta `ludexandria-backend`
-2. Espera a que indexe Maven
-3. Ejecuta `LudexandriaApplication`
-4. Swagger: http://localhost:8080/swagger-ui.html
+| Variable | Qué cambia |
+|---|---|
+| `DATABASE_URL` | Dirección de MySQL |
+| `DATABASE_USERNAME` y `DATABASE_PASSWORD` | Usuario y contraseña de MySQL |
+| `JWT_SECRET` | Clave privada para las sesiones; usa una propia de 32 caracteres o más |
+| `CORS_ALLOWED_ORIGINS` | Dirección del frontend permitida |
+| `SERVER_PORT` | Puerto de la API; por defecto, `8080` |
+| `JWT_EXPIRATION_MS` | Duración de sesión en milisegundos; por defecto, 24 horas |
 
-## Endpoints principales
-- POST `/api/auth/registro` `{ "email", "password", "nombre" }`
-- POST `/api/auth/login` `{ "email", "password" }` → `{ token, email, nombre, rol }`
-- GET `/api/juegos?q=&page=0&size=20` (Bearer)
-- GET `/api/juegos/{id}`
-- POST `/api/juegos/demo` `{ "nombre": "Hades" }` (datos de prueba)
-- GET `/api/biblioteca?estado=pendiente`
-- POST `/api/biblioteca` `{ "idJuego", "estado" }`
-- PUT `/api/biblioteca/{id}`
-- DELETE `/api/biblioteca/{id}`
-- POST `/api/recomendaciones` `{ "tiempo", "plataforma", "animo" }`
+El valor JWT predeterminado solo sirve para desarrollo. No uses ese valor al publicar
+la app.
 
-## Conectar con el frontend
-En `frontend/src/api/client.js` ya apunta a `http://localhost:8080/api`.
-Tras login real, guarda `data.token` en `localStorage`.
+## Fuentes de juegos
+
+- Steam se consulta al buscar y no necesita una clave.
+- IGDB es opcional; requiere `IGDB_CLIENT_ID` y `IGDB_CLIENT_SECRET` de una aplicación
+  de Twitch.
+- Las consultas externas tienen un máximo de 3 segundos para conectar y 8 para
+  recibir respuesta. Si una fuente falla o excede el tiempo, se muestran avisos y
+  se continúa con los resultados locales.
+- No se descargan catálogos completos.
+
+Las recomendaciones actuales seleccionan juegos pendientes de la biblioteca; no usan
+una API de IA.
+
+## Cómo encontrar el código
+
+Piensa en una petición como una cadena:
+
+```text
+Controller → Service → DAO → MySQL
+```
+
+- `controller`: direcciones de la API y datos de entrada/salida.
+- `service`: decisiones y reglas de la aplicación.
+- `dao`: consultas SQL para guardar y leer datos.
+- `model`: objetos principales, como `Juego` y `BibliotecaItem`.
+- `dto`: formatos de petición y respuesta.
+- `security`: inicio de sesión con JWT y permisos.
+- `exception`: errores devueltos por la API.
+- `src/main/resources/schema.sql`: tablas de la base de datos.
+
+Ejemplo: la pantalla de búsqueda llama a `/api/juegos/buscar`; `JuegoController` recibe
+la petición, `JuegoService` combina las fuentes y `JuegoDao` guarda los resultados.
+
+## Direcciones más usadas
+
+Todas requieren iniciar sesión, salvo registro, acceso y documentación Swagger.
+
+| Método | Dirección | Uso |
+|---|---|---|
+| `POST` | `/api/auth/registro` | Crear cuenta |
+| `POST` | `/api/auth/login` | Iniciar sesión |
+| `GET` | `/api/juegos/buscar?q=Hades` | Buscar juegos |
+| `GET` | `/api/juegos/{id}` | Ver ficha de un juego |
+| `GET` | `/api/biblioteca` | Ver mi biblioteca |
+| `GET` | `/api/biblioteca/pagina?page=0&size=12` | Cargar una página de la biblioteca |
+| `GET` | `/api/biblioteca/juego/{idJuego}` | Ver mi estado y nota de un juego |
+| `POST` | `/api/biblioteca` | Añadir un juego |
+| `POST` | `/api/biblioteca/populares` | Añadir la selección de 50 juegos |
+| `PUT` | `/api/biblioteca/{id}` | Cambiar estado, nota u horas |
+| `DELETE` | `/api/biblioteca/{id}` | Quitar un juego |
+| `POST` | `/api/importaciones` | Importar un archivo CSV |
+| `POST` | `/api/recomendaciones` | Elegir juegos pendientes según el tiempo |
+
+La consulta de biblioteca por juego responde `204` si el usuario aún no lo ha añadido.
+La búsqueda de juegos acepta `page` y `size` (máximo 50) y devuelve `juegos`,
+`advertencias` y metadatos de paginación. `/api/biblioteca/pagina` devuelve
+`content` y los mismos metadatos; ambas rutas empiezan en la página `0`.
+Las direcciones `/api/admin/...` requieren el rol de administrador.
+Las rutas de administración permiten listar usuarios, cambiar roles y consultar
+estadísticas de uso.
+
+## Formato del CSV
+
+La cabecera es opcional. El orden de las columnas es:
+
+```csv
+nombre,plataforma,estado,nota,horas
+Hades,PC,pendiente,9,12.5
+Celeste,Switch,completado,10,8
+```
+
+Estados permitidos: `pendiente`, `jugando`, `completado` y `abandonado`.
+
+## Pruebas
+
+```powershell
+mvn test
+```
+
+La configuración de pruebas activa el modo experimental de Byte Buddy para que
+también puedan ejecutarse en Java 27:
+
+```powershell
+mvn test
+```

@@ -1,14 +1,18 @@
 package com.ludexandria.dao;
-package com.ludexandria.dao;
 
 import com.ludexandria.model.Juego;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Date;
 import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 @Repository
@@ -38,12 +42,18 @@ public class JuegoDao {
         this.jdbc = jdbc;
     }
 
-    public List<Juego> search(String texto, int limit, int offset) {
+    public List<Juego> search(String texto, int limit, long offset) {
         String q = "%" + (texto == null ? "" : texto.trim()) + "%";
         return jdbc.query(
-            "SELECT * FROM juego WHERE nombre LIKE ? ORDER BY nombre LIMIT ? OFFSET ?",
+            "SELECT * FROM juego WHERE nombre LIKE ? ORDER BY nombre, id LIMIT ? OFFSET ?",
             mapper, q, limit, offset
         );
+    }
+
+    public long countSearch(String texto) {
+        String q = "%" + (texto == null ? "" : texto.trim()) + "%";
+        Long count = jdbc.queryForObject("SELECT COUNT(*) FROM juego WHERE nombre LIKE ?", Long.class, q);
+        return count == null ? 0 : count;
     }
 
     public Optional<Juego> findById(Long id) {
@@ -51,9 +61,54 @@ public class JuegoDao {
         return list.stream().findFirst();
     }
 
+    public Optional<Juego> findByNombreExacto(String nombre) {
+        var list = jdbc.query("SELECT * FROM juego WHERE LOWER(nombre) = LOWER(?) ORDER BY id LIMIT 1", mapper, nombre);
+        return list.stream().findFirst();
+    }
+
+    public List<Juego> findByNombres(List<String> nombres) {
+        if (nombres.isEmpty()) return List.of();
+        String placeholders = String.join(",", Collections.nCopies(nombres.size(), "?"));
+        String sql = "SELECT * FROM juego WHERE LOWER(nombre) IN (" + placeholders + ") ORDER BY id";
+        Object[] nombresNormalizados = nombres.stream()
+                .map(nombre -> nombre.toLowerCase(Locale.ROOT))
+                .toArray();
+        return jdbc.query(sql, mapper, nombresNormalizados);
+    }
+
     public Optional<Juego> findByIgdbId(Long igdbId) {
         var list = jdbc.query("SELECT * FROM juego WHERE igdb_id = ?", mapper, igdbId);
         return list.stream().findFirst();
+    }
+
+    public List<Juego> insertAll(List<Juego> juegos) {
+        if (juegos.isEmpty()) return List.of();
+        // Inserta todos los títulos en una sola consulta para reducir viajes a MySQL.
+        String values = String.join(",", Collections.nCopies(juegos.size(), "(?,?,?,?,?,?,?,?)"));
+        String sql = "INSERT INTO juego (igdb_id, nombre, resumen, fecha_salida, nota_igdb, "
+                + "duracion_minutos, url_portada, ultima_actualizacion) VALUES " + values;
+        List<Object> parameters = new ArrayList<>(juegos.size() * 8);
+        for (Juego juego : juegos) {
+            parameters.add(juego.getIgdbId());
+            parameters.add(juego.getNombre());
+            parameters.add(juego.getResumen());
+            parameters.add(juego.getFechaSalida());
+            parameters.add(juego.getNotaIgdb());
+            parameters.add(juego.getDuracionMinutos());
+            parameters.add(juego.getUrlPortada());
+            parameters.add(juego.getUltimaActualizacion() == null
+                    ? null : Timestamp.from(juego.getUltimaActualizacion()));
+        }
+        jdbc.update(sql, parameters.toArray());
+        return findByNombres(juegos.stream().map(Juego::getNombre).toList());
+    }
+
+    public void updatePortadas(Map<Long, String> portadasPorJuego) {
+        if (portadasPorJuego.isEmpty()) return;
+        List<Object[]> parameters = portadasPorJuego.entrySet().stream()
+                .map(entry -> new Object[]{entry.getValue(), entry.getKey()})
+                .toList();
+        jdbc.batchUpdate("UPDATE juego SET url_portada=? WHERE id=?", parameters);
     }
 
     public Juego insert(Juego j) {
@@ -66,5 +121,54 @@ public class JuegoDao {
         Long id = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
         j.setId(id);
         return j;
+    }
+
+    @Transactional
+    public Juego saveOrUpdate(Juego incoming) {
+        Optional<Juego> cached = incoming.getIgdbId() == null
+                ? Optional.empty()
+                : findByIgdbId(incoming.getIgdbId());
+        if (cached.isEmpty()) {
+            cached = findByNombreExacto(incoming.getNombre());
+        }
+        if (cached.isEmpty()) {
+            return insert(incoming);
+        }
+
+        Juego juego = cached.get();
+        if (juego.getIgdbId() == null && incoming.getIgdbId() != null) {
+            juego.setIgdbId(incoming.getIgdbId());
+        }
+        if (incoming.getResumen() != null && !incoming.getResumen().isBlank()) {
+            juego.setResumen(incoming.getResumen());
+        }
+        if (incoming.getFechaSalida() != null) {
+            juego.setFechaSalida(incoming.getFechaSalida());
+        }
+        if (incoming.getNotaIgdb() != null) {
+            juego.setNotaIgdb(incoming.getNotaIgdb());
+        }
+        if (incoming.getUrlPortada() != null && !incoming.getUrlPortada().isBlank()
+                && (incoming.getIgdbId() != null || juego.getUrlPortada() == null
+                || juego.getUrlPortada().isBlank())) {
+            juego.setUrlPortada(incoming.getUrlPortada());
+        }
+        juego.setUltimaActualizacion(incoming.getUltimaActualizacion());
+        update(juego);
+        return juego;
+    }
+
+    public void update(Juego j) {
+        jdbc.update(
+            """
+            UPDATE juego SET igdb_id=?, nombre=?, resumen=?, fecha_salida=?, nota_igdb=?,
+              duracion_minutos=?, url_portada=?, ultima_actualizacion=?
+            WHERE id=?
+            """,
+            j.getIgdbId(), j.getNombre(), j.getResumen(), j.getFechaSalida(), j.getNotaIgdb(),
+            j.getDuracionMinutos(), j.getUrlPortada(),
+            j.getUltimaActualizacion() == null ? null : Timestamp.from(j.getUltimaActualizacion()),
+            j.getId()
+        );
     }
 }

@@ -3,51 +3,37 @@ import { Link } from "react-router-dom";
 export default function Home() {
     return (
         <div>
-            <h1>Ludexandria</h1>
-            <p style={{ color: "#555", maxWidth: 560 }}>
-                Tu biblioteca personal de videojuegos. Organiza el backlog, guarda estado,
-                nota y horas, e elige a qué jugar con ayuda de la IA.
-            </p>
+            <section className="portada">
+                <div className="portada__contenido">
+                    <h1>Ludexandria</h1>
+                    <p className="portada__descripcion">
+                        Tu biblioteca personal de videojuegos. Organiza el backlog, guarda estado,
+                        nota y horas, y decide a qué jugar.
+                    </p>
+                </div>
+            </section>
 
-            <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16, marginTop: 24 }}>
-                <Link to="/biblioteca" style={cardStyle}>
+            <section className="tiles">
+                <Link to="/biblioteca" className="tile">
                     <strong>Mi biblioteca</strong>
-                    <span style={descStyle}>Pendientes, jugando, completados…</span>
+                    <span>Pendientes, jugando, completados…</span>
                 </Link>
 
-                <Link to="/buscar" style={cardStyle}>
+                <Link to="/buscar" className="tile">
                     <strong>Buscar juegos</strong>
-                    <span style={descStyle}>Catálogo con datos de IGDB</span>
+                    <span>Catálogo con datos de IGDB</span>
                 </Link>
 
-                <Link to="/asistente" style={cardStyle}>
-                    <strong>Asistente IA</strong>
-                    <span style={descStyle}>¿A qué juego hoy según tiempo y ánimo?</span>
+                <Link to="/asistente" className="tile">
+                    <strong>Asistente de recomendaciones</strong>
+                    <span>¿A qué juego hoy según tiempo y ánimo?</span>
                 </Link>
 
-                <Link to="/importar" style={cardStyle}>
+                <Link to="/importar" className="tile">
                     <strong>Importar CSV</strong>
-                    <span style={descStyle}>Carga tu biblioteca desde un archivo</span>
+                    <span>Carga tu biblioteca desde un archivo</span>
                 </Link>
             </section>
         </div>
     );
 }
-
-const cardStyle = {
-    display: "flex",
-    flexDirection: "column",
-    gap: 8,
-    padding: "16px 18px",
-    border: "1px solid #e5e7eb",
-    borderRadius: 12,
-    textDecoration: "none",
-    color: "inherit",
-    background: "#fff",
-    boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
-};
-
-const descStyle = {
-    fontSize: 13,
-    color: "#64748b",
-};
