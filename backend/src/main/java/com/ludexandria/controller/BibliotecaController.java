@@ -1,5 +1,6 @@
 package com.ludexandria.controller;
 
+import com.ludexandria.dao.ArchivoDao;
 import com.ludexandria.dto.BibliotecaRequest;
 import com.ludexandria.dto.PageResponse;
 import com.ludexandria.model.BibliotecaItem;
@@ -20,9 +21,11 @@ import java.util.Map;
 @RequestMapping("/api/biblioteca")
 public class BibliotecaController {
     private final BibliotecaService bibliotecaService;
+    private final ArchivoDao archivoDao;
 
-    public BibliotecaController(BibliotecaService bibliotecaService) {
+    public BibliotecaController(BibliotecaService bibliotecaService, ArchivoDao archivoDao) {
         this.bibliotecaService = bibliotecaService;
+        this.archivoDao = archivoDao;
     }
 
     private Long uid(Authentication auth) {
@@ -45,7 +48,8 @@ public class BibliotecaController {
                 .build());
         return ResponseEntity.ok()
                 .headers(headers)
-                .body(bibliotecaService.exportarCsv(uid(auth)).getBytes(StandardCharsets.UTF_8));
+                .body(archivoDao.exportarCsv(bibliotecaService.listar(uid(auth), null))
+                        .getBytes(StandardCharsets.UTF_8));
     }
 
     @GetMapping("/pagina")

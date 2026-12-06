@@ -96,36 +96,6 @@ public class BibliotecaService {
         return items;
     }
 
-    public String exportarCsv(Long idUsuario) {
-        StringBuilder csv = new StringBuilder("nombre,plataforma,estado,nota,horas\r\n");
-        for (BibliotecaItem item : bibliotecaDao.findByUsuario(idUsuario, null)) {
-            Juego juego = item.getJuego();
-            csv.append(csvField(juego.getNombre())).append(',')
-                    .append(csvField(plataformaCsv(juego))).append(',')
-                    .append(csvField(item.getEstado())).append(',')
-                    .append(item.getNotaPersonal() == null ? "" : item.getNotaPersonal()).append(',')
-                    .append(item.getHorasJugadas() == null ? "" : item.getHorasJugadas())
-                    .append("\r\n");
-        }
-        return csv.toString();
-    }
-
-    private String plataformaCsv(Juego juego) {
-        String resumen = juego.getResumen();
-        String prefijo = "Plataforma: ";
-        return resumen != null && resumen.startsWith(prefijo)
-                ? resumen.substring(prefijo.length())
-                : "";
-    }
-
-    private String csvField(String value) {
-        if (value == null) return "";
-        if (value.contains(",") || value.contains("\"") || value.contains("\r") || value.contains("\n")) {
-            return "\"" + value.replace("\"", "\"\"") + "\"";
-        }
-        return value;
-    }
-
     public PageResponse<BibliotecaItem> pagina(Long idUsuario, String estado, int page, int size) {
         int pagina = Math.max(page, 0);
         int tamano = Math.min(Math.max(size, 1), 50);

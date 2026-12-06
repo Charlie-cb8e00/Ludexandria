@@ -81,28 +81,6 @@ class BibliotecaServiceTest {
     }
 
     @Test
-    void exportarCsvIncluyeLaBibliotecaCompletaYEscapaNombresConComasYComillas() {
-        BibliotecaDao bibliotecaDao = mock(BibliotecaDao.class);
-        JuegoDao juegoDao = mock(JuegoDao.class);
-        BibliotecaService service = new BibliotecaService(bibliotecaDao, juegoDao);
-        Juego juego = new Juego();
-        juego.setNombre("Hades, \"el inframundo\"");
-        juego.setResumen("Plataforma: PC");
-        BibliotecaItem item = new BibliotecaItem();
-        item.setJuego(juego);
-        item.setEstado("jugando");
-        item.setNotaPersonal(9.5);
-        item.setHorasJugadas(12.0);
-        when(bibliotecaDao.findByUsuario(7L, null)).thenReturn(List.of(item));
-
-        String csv = service.exportarCsv(7L);
-
-        assertEquals("nombre,plataforma,estado,nota,horas\r\n"
-                + "\"Hades, \"\"el inframundo\"\"\",PC,jugando,9.5,12.0\r\n", csv);
-        verify(bibliotecaDao).findByUsuario(7L, null);
-    }
-
-    @Test
     void anadirPopularesOmiteJuegosExistentesYUsaValoresPredeterminados() {
         BibliotecaDao bibliotecaDao = mock(BibliotecaDao.class);
         JuegoDao juegoDao = mock(JuegoDao.class);
