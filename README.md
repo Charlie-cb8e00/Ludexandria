@@ -5,7 +5,7 @@ juegos, añadirlos a tu biblioteca, marcar su estado y guardar una nota personal
 
 ## Empezar en Windows
 
-Necesitas Java 17 o más reciente, Maven, Node.js con npm y MySQL 8.
+Necesitas Java 25 LTS o más reciente, Maven, Node.js con npm y MySQL 8.
 
 1. Inicia el servidor de MySQL. En una instalación local se usan `root` y `root`;
    la base de datos `ludexandria` y sus tablas se crean al arrancar el backend.

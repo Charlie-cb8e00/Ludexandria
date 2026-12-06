@@ -5,7 +5,7 @@ la sesión del usuario, aplica las reglas y lee o guarda información en MySQL.
 
 ## Iniciar en Windows
 
-Necesitas Java 17+, Maven y MySQL 8. Inicia MySQL y, desde una terminal en `backend`,
+Necesitas Java 25 LTS o más reciente, Maven y MySQL 8. Inicia MySQL y, desde una terminal en `backend`,
 ejecuta:
 
 ```powershell
