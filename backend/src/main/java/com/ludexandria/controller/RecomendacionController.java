@@ -3,6 +3,7 @@ package com.ludexandria.controller;
 import com.ludexandria.dto.RecomendacionRequest;
 import com.ludexandria.dto.RecomendacionResponse;
 import com.ludexandria.service.RecomendacionService;
+import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,7 +20,7 @@ public class RecomendacionController {
     }
 
     @PostMapping
-    public RecomendacionResponse recomendar(Authentication auth, @RequestBody RecomendacionRequest req) {
+    public RecomendacionResponse recomendar(Authentication auth, @Valid @RequestBody RecomendacionRequest req) {
         Long uid = Long.valueOf(auth.getName());
         return recomendacionService.recomendar(uid, req);
     }
