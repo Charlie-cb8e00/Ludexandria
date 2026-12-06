@@ -82,11 +82,9 @@ export default function Assistant() {
             >
                 {resultados.map((r) => (
                     <div key={r.juego.id}>
-                        <GameCard juego={r.juego} />
+                        <GameCard juego={r.juego} motivo={r.motivo} />
                         <p style={{ fontSize: 13, maxWidth: 180 }}>
                             <strong>{r.enBiblioteca ? "De tus pendientes" : "Aún no lo tienes"}</strong>
-                            <br />
-                            {r.motivo}
                         </p>
                     </div>
                 ))}

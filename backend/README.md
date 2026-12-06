@@ -13,6 +13,8 @@ $dbPassword = Read-Host "Contraseña de MySQL" -AsSecureString
 $env:DATABASE_PASSWORD = [System.Net.NetworkCredential]::new("", $dbPassword).Password
 $jwtSecret = Read-Host "JWT_SECRET (32 caracteres o más)" -AsSecureString
 $env:JWT_SECRET = [System.Net.NetworkCredential]::new("", $jwtSecret).Password
+$geminiKey = Read-Host "GEMINI_API_KEY (pulsa Enter si no la usas)" -AsSecureString
+$env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new("", $geminiKey).Password
 mvn spring-boot:run
 ```
 
@@ -66,15 +68,8 @@ tiempo, plataforma y ánimo. Sin clave o si Gemini falla, el backend conserva la
 recomendaciones locales y muestra un aviso. No se envían datos personales del usuario.
 El catálogo popular local y las búsquedas guardadas no contienen todos los juegos de Steam.
 
-En PowerShell, carga la clave nueva de forma oculta antes de arrancar el backend:
-
-```powershell
-$key = Read-Host "GEMINI_API_KEY" -AsSecureString
-$env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new("", $key).Password
-mvn spring-boot:run
-```
-
-La clave sólo se lee en el backend. No la pongas en React, archivos del repositorio ni en
+La clave sólo se lee en el backend y debe configurarse antes de ejecutar
+`mvn spring-boot:run`. No la pongas en React, archivos del repositorio ni en
 la URL de la API. Si se publicó o compartió por accidente, revócala y genera otra.
 
 ## Cómo encontrar el código

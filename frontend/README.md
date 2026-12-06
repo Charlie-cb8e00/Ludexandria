@@ -63,7 +63,8 @@ Wikipedia para completar la información. No se descargan catálogos completos.
   de Steam ni de otros servicios. GOG todavía no está integrado.
 - IGDB es opcional y necesita las credenciales de Twitch indicadas en la guía del
   backend. Las portadas remotas dependen de que Steam o IGDB estén accesibles desde
-  la red del usuario; si una imagen falla, se muestra una imagen de reemplazo.
+  la red del usuario; si falta una portada o falla al cargar, se muestra
+  `public/cover-placeholder.svg`.
 - El asistente combina pendientes con juegos del catálogo local que el usuario aún no
   tiene, hasta cinco recomendaciones. Con `GEMINI_API_KEY` en el backend, Gemini tiene
   en cuenta tiempo, plataforma y ánimo; sin clave o si el servicio falla, se muestran

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import api from "../api/client";
+import { COVER_PLACEHOLDER } from "../constants/covers";
 import GameDetail from "./GameDetail";
 
 vi.mock("../api/client", () => ({
@@ -49,6 +50,26 @@ describe("GameDetail", () => {
             horasJugadas: 0,
         }));
         expect(await screen.findByRole("status")).toHaveTextContent("Añadido a tu biblioteca.");
+    });
+
+    it("muestra la imagen de relleno cuando el juego no tiene portada", async () => {
+        api.get.mockResolvedValue({ data: game });
+        renderGameDetail();
+
+        expect(await screen.findByRole("img", { name: "Portada de Hades" }))
+            .toHaveAttribute("src", COVER_PLACEHOLDER);
+    });
+
+    it("sustituye una portada remota rota por la imagen de relleno", async () => {
+        api.get.mockResolvedValue({
+            data: { ...game, urlPortada: "https://images.example.test/hades.jpg" },
+        });
+        renderGameDetail();
+
+        const cover = await screen.findByRole("img", { name: "Portada de Hades" });
+        fireEvent.error(cover);
+
+        await waitFor(() => expect(cover).toHaveAttribute("src", COVER_PLACEHOLDER));
     });
 
     it("guarda los cambios de estado y horas", async () => {

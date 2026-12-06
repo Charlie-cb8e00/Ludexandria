@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api, { getApiErrorMessage } from "../api/client";
+import { COVER_PLACEHOLDER } from "../constants/covers";
 
-const PLACEHOLDER_COVER = "/cover-placeholder.svg";
 const WIKIPEDIA_SOURCES = [
     { domain: "es.wikipedia.org", suffix: "_(videojuego)" },
     { domain: "en.wikipedia.org", suffix: "_(video_game)" },
@@ -169,7 +169,7 @@ export default function GameDetail() {
     const libraryError = libraryResult.id === game.id ? libraryResult.error : "";
     const coverCandidates = [game.urlPortada, article?.image].filter(Boolean);
     const description = article?.extract || game.resumen;
-    const imageSrc = coverCandidates.find((source) => source !== failedImage) || PLACEHOLDER_COVER;
+    const imageSrc = coverCandidates.find((source) => source !== failedImage) || COVER_PLACEHOLDER;
     const imageFromWikipedia = Boolean(article?.image) && imageSrc === article.image;
 
     async function anadirABiblioteca() {

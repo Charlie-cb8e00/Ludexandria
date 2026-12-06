@@ -1,8 +1,7 @@
 import { Link } from "react-router-dom";
+import { COVER_PLACEHOLDER } from "../constants/covers";
 
-const COVER_PLACEHOLDER = "/cover-placeholder.svg";
-
-export default function GameCard({ juego, bibliotecaItem }) {
+export default function GameCard({ juego, bibliotecaItem, motivo }) {
     // Las portadas de IGDB se reducen en las tarjetas; la ficha conserva la imagen completa.
     const portadaTarjeta = juego.urlPortada?.replace("/t_cover_big/", "/t_cover_small/");
     const steamCoverPath = portadaTarjeta?.match(
@@ -20,9 +19,9 @@ export default function GameCard({ juego, bibliotecaItem }) {
                     className="game-card__cover"
                     width="180"
                     height="240"
-                    loading="lazy"
+                    loading={portadaTarjeta ? "lazy" : "eager"}
                     decoding="async"
-                    fetchPriority="low"
+                    fetchPriority={portadaTarjeta ? "low" : "auto"}
                     referrerPolicy="no-referrer"
                     onError={(event) => {
                         const image = event.currentTarget;
@@ -38,6 +37,12 @@ export default function GameCard({ juego, bibliotecaItem }) {
                 <div className="game-card__body">
                     <strong className="game-card__title">{juego.nombre}</strong>
                     {juego.notaIgdb != null && <p className="game-card__score">★ {juego.notaIgdb}</p>}
+                    {motivo && (
+                        <div className="game-card__recommendation-reason">
+                            <strong>Razón para escoger</strong>
+                            <p>{motivo}</p>
+                        </div>
+                    )}
                     {bibliotecaItem && (
                         <div className="game-card__library-meta">
                             <span><strong>Estado:</strong> {bibliotecaItem.estado}</span>

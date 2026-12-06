@@ -7,8 +7,9 @@ juegos, añadirlos a tu biblioteca, marcar su estado y guardar una nota personal
 
 Necesitas Java 25 LTS o más reciente, Maven, Node.js con npm y MySQL 8.
 
-1. Inicia el servidor de MySQL. En una instalación local se usan `root` y `root`;
-   la base de datos `ludexandria` y sus tablas se crean al arrancar el backend.
+1. Inicia el servidor de MySQL. El usuario predeterminado es `root`; configura su
+   contraseña en `DATABASE_PASSWORD` como se explica en la guía del backend. La base
+   de datos `ludexandria` y sus tablas se crean al arrancar el backend.
 2. Abre una terminal en la carpeta `backend` y ejecuta:
 
    ```powershell

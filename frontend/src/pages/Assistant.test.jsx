@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import api from "../api/client";
 import Assistant from "./Assistant";
@@ -6,10 +7,6 @@ import Assistant from "./Assistant";
 vi.mock("../api/client", () => ({
     default: { post: vi.fn() },
     getApiErrorMessage: (_error, fallback) => fallback,
-}));
-
-vi.mock("../components/GameCard", () => ({
-    default: ({ juego }) => <article>{juego.nombre}</article>,
 }));
 
 describe("Assistant", () => {
@@ -28,12 +25,17 @@ describe("Assistant", () => {
                 advertencia: "Gemini no está configurado; se muestran recomendaciones locales.",
             },
         });
-        render(<Assistant />);
+        render(<MemoryRouter><Assistant /></MemoryRouter>);
 
         fireEvent.click(screen.getByRole("button", { name: "Recomiéndame" }));
 
         expect(await screen.findByText("Hollow Knight")).toBeInTheDocument();
         expect(screen.getByText("Aún no lo tienes")).toBeInTheDocument();
+        const reason = screen.getByText("Una aventura que encaja con tu ánimo.");
+        expect(reason.closest(".game-card")).toContainElement(
+            screen.getByText("Razón para escoger"),
+        );
+        expect(screen.getByText("Aún no lo tienes").closest(".game-card")).toBeNull();
         expect(screen.getByRole("status")).toHaveTextContent(
             "Gemini no está configurado; se muestran recomendaciones locales.",
         );
