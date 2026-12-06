@@ -34,28 +34,52 @@ export default function Assistant() {
                 Combina juegos pendientes de tu biblioteca con títulos del catálogo que todavía no tienes.
                 Usa Gemini si está configurado; si no, te muestra recomendaciones locales.
             </p>
-            <form onSubmit={recomendar} style={{ display: "grid", gap: 8, maxWidth: 400 }}>
-                <label>
+            <form onSubmit={recomendar} style={{ display: "grid", gap: 8, maxWidth: 400 }} aria-busy={loading}>
+                <label htmlFor="recommendation-time">
                     Tiempo disponible (min)
-                    <input type="number" min="1" value={tiempo} onChange={(e) => setTiempo(+e.target.value)} />
+                    <input
+                        id="recommendation-time"
+                        type="number"
+                        min="5"
+                        max="600"
+                        required
+                        value={tiempo}
+                        onChange={(e) => setTiempo(+e.target.value)}
+                    />
                 </label>
-                <label>
+                <label htmlFor="recommendation-platform">
                     Plataforma
-                    <input value={plataforma} onChange={(e) => setPlataforma(e.target.value)} placeholder="PC, PS5…" />
+                    <input
+                        id="recommendation-platform"
+                        value={plataforma}
+                        maxLength={80}
+                        onChange={(e) => setPlataforma(e.target.value)}
+                        placeholder="PC, PS5…"
+                    />
                 </label>
-                <label>
+                <label htmlFor="recommendation-mood">
                     Ánimo
-                    <input value={animo} onChange={(e) => setAnimo(e.target.value)} placeholder="relajado, intenso…" />
+                    <input
+                        id="recommendation-mood"
+                        value={animo}
+                        maxLength={120}
+                        onChange={(e) => setAnimo(e.target.value)}
+                        placeholder="relajado, intenso…"
+                    />
                 </label>
                 <button type="submit" disabled={loading}>
                     {loading ? "Buscando recomendaciones…" : "Recomiéndame"}
                 </button>
             </form>
 
-            {error && <p className="alert alert--error" role="alert">{error}</p>}
-            {aviso && <p role="status">{aviso}</p>}
+            {error && <p className="alert alert--error" role="alert" aria-live="assertive">{error}</p>}
+            {aviso && <p role="status" aria-live="polite">{aviso}</p>}
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 16 }}>
+            <div
+                style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 16 }}
+                aria-live="polite"
+                aria-busy={loading}
+            >
                 {resultados.map((r) => (
                     <div key={r.juego.id}>
                         <GameCard juego={r.juego} />

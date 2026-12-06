@@ -10,6 +10,7 @@ import Assistant from "./pages/Assistant";
 import ImportCsv from "./pages/ImportCsv";
 import Profile from "./pages/Profile";
 import Admin from "./pages/Admin";
+import AdminRoute from "./components/AdminRoute";
 
 function PrivateRoute({ children }) {
     // Las páginas privadas solo se muestran si existe un token de sesión.
@@ -32,7 +33,7 @@ export default function App() {
                     <Route path="/asistente" element={<PrivateRoute><Assistant /></PrivateRoute>} />
                     <Route path="/importar" element={<PrivateRoute><ImportCsv /></PrivateRoute>} />
                     <Route path="/perfil" element={<PrivateRoute><Profile /></PrivateRoute>} />
-                    <Route path="/admin" element={<PrivateRoute><Admin /></PrivateRoute>} />
+                    <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
                 </Routes>
             </main>
         </BrowserRouter>

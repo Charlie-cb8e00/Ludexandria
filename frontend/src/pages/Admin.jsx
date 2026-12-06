@@ -27,28 +27,30 @@ export default function Admin() {
         <section>
             <h1>Administración</h1>
             <h2>Consumo de IA</h2>
-            {loading && <p role="status">Cargando consumo…</p>}
-            {error && <p role="alert">{error}</p>}
+            {loading && <p role="status" aria-live="polite">Cargando consumo…</p>}
+            {error && <p role="alert" aria-live="assertive">{error}</p>}
             {!loading && !error && consumos.length === 0 && <p>No hay consumo de IA registrado.</p>}
             {!loading && !error && consumos.length > 0 && (
-                <table>
-                    <thead>
-                        <tr>
-                            <th scope="col">Usuario</th>
-                            <th scope="col">Fecha</th>
-                            <th scope="col">Tokens</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {consumos.map((consumo) => (
-                            <tr key={`${consumo.idUsuario}-${consumo.fecha}`}>
-                                <td>{consumo.email}</td>
-                                <td>{consumo.fecha}</td>
-                                <td>{consumo.tokens}</td>
+                <div className="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Usuario</th>
+                                <th scope="col">Fecha</th>
+                                <th scope="col">Tokens</th>
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            {consumos.map((consumo) => (
+                                <tr key={`${consumo.idUsuario}-${consumo.fecha}`}>
+                                    <td>{consumo.email}</td>
+                                    <td>{consumo.fecha}</td>
+                                    <td>{consumo.tokens}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
             )}
         </section>
     );
