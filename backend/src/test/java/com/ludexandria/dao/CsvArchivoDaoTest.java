@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -44,5 +45,16 @@ class CsvArchivoDaoTest {
         assertEquals("nombre,plataforma,estado,nota,horas\r\n"
                 + "\"Hades, \"\"el inframundo\"\"\",PC,jugando,9.5,12.0\r\n",
                 dao.exportarCsv(List.of(item)));
+    }
+
+    @Test
+    void rechazaMasFilasQueElLimiteConfigurado() {
+        String contenido = String.join("\n",
+                Collections.nCopies(ArchivoDao.MAX_FILAS_IMPORTACION + 1, "Juego"));
+        MockMultipartFile archivo = new MockMultipartFile(
+                "file", "biblioteca.csv", "text/csv", contenido.getBytes(StandardCharsets.UTF_8));
+
+        org.junit.jupiter.api.Assertions.assertThrows(
+                ArchivoDao.LimiteFilasException.class, () -> dao.leerCsv(archivo));
     }
 }

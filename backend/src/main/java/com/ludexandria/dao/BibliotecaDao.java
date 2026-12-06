@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 public class BibliotecaDao {
@@ -84,9 +85,15 @@ public class BibliotecaDao {
                     Long.class, idUsuario, estado);
             return count == null ? 0 : count;
         }
+
         Long count = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM biblioteca WHERE id_usuario = ?", Long.class, idUsuario);
         return count == null ? 0 : count;
+    }
+
+    public Set<Long> findJuegoIdsByUsuario(Long idUsuario) {
+        return Set.copyOf(jdbc.queryForList(
+                "SELECT id_juego FROM biblioteca WHERE id_usuario = ?", Long.class, idUsuario));
     }
 
     public Optional<BibliotecaItem> findByIdAndUsuario(Long id, Long idUsuario) {

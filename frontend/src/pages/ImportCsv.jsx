@@ -58,9 +58,20 @@ export default function ImportCsv() {
                         Fallidos: {result.fallidos}
                     </p>
                     {result.errores?.length > 0 && (
-                        <ul>
-                            {result.errores.map((message, index) => <li key={index}>{message}</li>)}
-                        </ul>
+                        <>
+                            <h2>Errores</h2>
+                            <ul>
+                                {result.errores.map((message, index) => <li key={index}>{message}</li>)}
+                            </ul>
+                        </>
+                    )}
+                    {result.advertencias?.length > 0 && (
+                        <>
+                            <h2>Avisos</h2>
+                            <ul>
+                                {result.advertencias.map((message, index) => <li key={index}>{message}</li>)}
+                            </ul>
+                        </>
                     )}
                 </div>
             )}

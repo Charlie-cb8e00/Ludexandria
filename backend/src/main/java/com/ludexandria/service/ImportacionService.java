@@ -3,6 +3,7 @@ package com.ludexandria.service;
 import com.ludexandria.dao.BibliotecaDao;
 import com.ludexandria.dao.ArchivoDao;
 import com.ludexandria.dao.ArchivoDao.FilaCsv;
+import com.ludexandria.dao.ArchivoDao.LimiteFilasException;
 import com.ludexandria.dao.JuegoDao;
 import com.ludexandria.exception.ApiException;
 import com.ludexandria.model.BibliotecaItem;
@@ -40,6 +41,11 @@ public class ImportacionService {
         if (!name.endsWith(".csv")) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Solo se admiten archivos CSV");
         }
+        String contentType = Optional.ofNullable(file.getContentType()).orElse("")
+                .split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
+        if (!Set.of("text/csv", "application/vnd.ms-excel").contains(contentType)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El tipo de contenido debe ser CSV");
+        }
         if (file.getSize() > 5 * 1024 * 1024) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El archivo supera 5 MB");
         }
@@ -47,6 +53,8 @@ public class ImportacionService {
         List<FilaCsv> filas;
         try {
             filas = archivoDao.leerCsv(file);
+        } catch (LimiteFilasException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, e.getMessage());
         } catch (IOException e) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "No se pudo leer el CSV");
         }
@@ -55,6 +63,8 @@ public class ImportacionService {
         int existentes = 0;
         int fallidos = 0;
         List<String> errores = new ArrayList<>();
+        List<String> advertencias = new ArrayList<>();
+        Set<Long> idsEnBiblioteca = new HashSet<>(bibliotecaDao.findJuegoIdsByUsuario(idUsuario));
 
         for (FilaCsv fila : filas) {
             String nombre = fila.nombre();
@@ -67,8 +77,9 @@ public class ImportacionService {
             String plataforma = fila.plataforma();
             String estado = fila.estado() == null || fila.estado().isBlank()
                     ? "pendiente" : fila.estado().toLowerCase(Locale.ROOT);
-            Double nota = parsearNumero(fila.nota());
-            Double horas = parsearNumero(fila.horas());
+            Double nota = parsearNumero(fila.nota(), "nota", 0.0, 10.0, fila.numeroLinea(), advertencias);
+            Double horas = parsearNumero(fila.horas(), "horas", 0.0, Double.MAX_VALUE,
+                    fila.numeroLinea(), advertencias);
             if (horas == null) horas = 0.0;
             if (!ESTADOS.contains(estado)) estado = "pendiente";
 
@@ -88,10 +99,7 @@ public class ImportacionService {
                 }
 
                 Long idJuego = juego.getId();
-                boolean yaExiste = bibliotecaDao.findByUsuario(idUsuario, null).stream()
-                        .anyMatch(b -> b.getIdJuego().equals(idJuego));
-
-                if (yaExiste) {
+                if (idsEnBiblioteca.contains(idJuego)) {
                     existentes++;
                     continue;
                 }
@@ -103,6 +111,7 @@ public class ImportacionService {
                 item.setNotaPersonal(nota);
                 item.setHorasJugadas(horas);
                 bibliotecaDao.insert(item);
+                idsEnBiblioteca.add(idJuego);
                 importados++;
             } catch (Exception e) {
                 fallidos++;
@@ -115,15 +124,29 @@ public class ImportacionService {
         res.put("yaExistentes", existentes);
         res.put("fallidos", fallidos);
         res.put("errores", errores);
+        res.put("advertencias", advertencias);
         return res;
     }
 
-    private Double parsearNumero(String valor) {
+    private Double parsearNumero(String valor, String campo, double minimo, double maximo,
+                                 int numeroLinea, List<String> advertencias) {
         if (valor == null || valor.isBlank()) return null;
         try {
-            return Double.parseDouble(valor.replace(",", "."));
+            double numero = Double.parseDouble(valor.replace(",", "."));
+            if (!Double.isFinite(numero) || numero < minimo || numero > maximo) {
+                anadirAdvertencia(numeroLinea, campo, valor, advertencias);
+                return null;
+            }
+            return numero;
         } catch (NumberFormatException e) {
+            anadirAdvertencia(numeroLinea, campo, valor, advertencias);
             return null;
         }
+    }
+
+    private void anadirAdvertencia(int numeroLinea, String campo, String valor, List<String> advertencias) {
+        String valorSeguro = valor.replaceAll("\\p{Cntrl}", "?");
+        if (valorSeguro.length() > 40) valorSeguro = valorSeguro.substring(0, 40) + "…";
+        advertencias.add("Línea " + numeroLinea + ": valor no válido para " + campo + " («" + valorSeguro + "»).");
     }
 }

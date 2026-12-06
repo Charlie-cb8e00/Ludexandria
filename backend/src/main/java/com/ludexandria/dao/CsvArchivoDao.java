@@ -37,6 +37,9 @@ public class CsvArchivoDao implements ArchivoDao {
                 }
 
                 String[] columnas = parsearLinea(linea);
+                if (filas.size() >= MAX_FILAS_IMPORTACION) {
+                    throw new LimiteFilasException();
+                }
                 filas.add(new FilaCsv(
                         numeroLinea,
                         columna(columnas, 0),

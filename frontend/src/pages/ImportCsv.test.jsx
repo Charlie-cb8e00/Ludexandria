@@ -17,7 +17,13 @@ describe("ImportCsv", () => {
 
     it("envía el CSV y muestra el resumen de importación", async () => {
         api.post.mockResolvedValue({
-            data: { importados: 1, yaExistentes: 2, fallidos: 0, errores: [] },
+            data: {
+                importados: 1,
+                yaExistentes: 2,
+                fallidos: 0,
+                errores: [],
+                advertencias: ["Línea 2: valor no válido para nota («11»)."],
+            },
         });
         const user = userEvent.setup();
         render(<MemoryRouter><ImportCsv /></MemoryRouter>);
@@ -35,6 +41,8 @@ describe("ImportCsv", () => {
         expect(await screen.findByRole("status")).toHaveTextContent(
             "Importados: 1 · Ya existentes: 2 · Fallidos: 0",
         );
+        expect(screen.getByText("Avisos")).toBeInTheDocument();
+        expect(screen.getByText(/valor no válido para nota/)).toBeInTheDocument();
     });
 
     it("muestra el error de API cuando falla la importación", async () => {

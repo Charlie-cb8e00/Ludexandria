@@ -122,7 +122,9 @@ estadísticas de uso.
 
 ## Formato del CSV
 
-La cabecera es opcional. El orden de las columnas es:
+La importación admite archivos de hasta 5 MB y 10 000 filas de datos. Se aceptan
+los tipos `text/csv` y `application/vnd.ms-excel`. La cabecera es opcional y el
+orden de las columnas es:
 
 ```csv
 nombre,plataforma,estado,nota,horas
