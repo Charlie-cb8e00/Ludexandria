@@ -45,15 +45,32 @@ public class JuegoDao {
     public List<Juego> search(String texto, int limit, long offset) {
         String q = "%" + (texto == null ? "" : texto.trim()) + "%";
         return jdbc.query(
-            "SELECT * FROM juego WHERE nombre LIKE ? ORDER BY nombre, id LIMIT ? OFFSET ?",
+            "SELECT * FROM juego WHERE LOWER(nombre) LIKE LOWER(?) ORDER BY nombre, id LIMIT ? OFFSET ?",
             mapper, q, limit, offset
         );
     }
 
     public long countSearch(String texto) {
         String q = "%" + (texto == null ? "" : texto.trim()) + "%";
-        Long count = jdbc.queryForObject("SELECT COUNT(*) FROM juego WHERE nombre LIKE ?", Long.class, q);
+        Long count = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM juego WHERE LOWER(nombre) LIKE LOWER(?)", Long.class, q);
         return count == null ? 0 : count;
+    }
+
+    public List<Juego> findNotInLibrary(Long idUsuario, int limit) {
+        return jdbc.query(
+                """
+                SELECT j.* FROM juego j
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM biblioteca b
+                    WHERE b.id_usuario = ? AND b.id_juego = j.id
+                )
+                ORDER BY CASE WHEN j.nota_igdb IS NULL THEN 1 ELSE 0 END,
+                         j.nota_igdb DESC, j.ultima_actualizacion DESC, j.id
+                LIMIT ?
+                """,
+                mapper, idUsuario, limit
+        );
     }
 
     public Optional<Juego> findById(Long id) {

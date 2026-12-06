@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import api from "../api/client";
 import Library from "./Library";
 
@@ -12,6 +12,11 @@ vi.mock("../api/client", () => ({
 vi.mock("../components/GameCard", () => ({
     default: ({ juego }) => <article>{juego.nombre}</article>,
 }));
+
+afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+});
 
 describe("Library", () => {
     beforeEach(() => {
@@ -47,5 +52,26 @@ describe("Library", () => {
             params: { page: 1, size: 12 },
         }));
         expect(screen.queryByRole("button", { name: "Mostrar más juegos" })).not.toBeInTheDocument();
+    });
+
+    it("descarga un CSV con toda la biblioteca", async () => {
+        const csvBlob = new Blob(["nombre,plataforma,estado,nota,horas"]);
+        const createObjectURL = vi.fn(() => "blob:export");
+        const revokeObjectURL = vi.fn();
+        vi.stubGlobal("URL", { createObjectURL, revokeObjectURL });
+        vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+        api.get
+            .mockResolvedValueOnce({ data: { content: [], page: 0, hasNext: false } })
+            .mockResolvedValueOnce({ data: csvBlob });
+        render(<MemoryRouter><Library /></MemoryRouter>);
+
+        fireEvent.click(await screen.findByRole("button", { name: "Exportar biblioteca a CSV" }));
+
+        await waitFor(() => expect(api.get).toHaveBeenLastCalledWith(
+            "/biblioteca/exportar",
+            { responseType: "blob" },
+        ));
+        expect(createObjectURL).toHaveBeenCalledWith(csvBlob);
+        expect(revokeObjectURL).toHaveBeenCalledWith("blob:export");
     });
 });

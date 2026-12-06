@@ -5,10 +5,14 @@ import com.ludexandria.dto.PageResponse;
 import com.ludexandria.model.BibliotecaItem;
 import com.ludexandria.service.BibliotecaService;
 import jakarta.validation.Valid;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -30,6 +34,18 @@ public class BibliotecaController {
             Authentication auth,
             @RequestParam(required = false) String estado) {
         return bibliotecaService.listar(uid(auth), estado);
+    }
+
+    @GetMapping("/exportar")
+    public ResponseEntity<byte[]> exportar(Authentication auth) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(new MediaType("text", "csv", StandardCharsets.UTF_8));
+        headers.setContentDisposition(ContentDisposition.attachment()
+                .filename("ludexandria-biblioteca.csv", StandardCharsets.UTF_8)
+                .build());
+        return ResponseEntity.ok()
+                .headers(headers)
+                .body(bibliotecaService.exportarCsv(uid(auth)).getBytes(StandardCharsets.UTF_8));
     }
 
     @GetMapping("/pagina")

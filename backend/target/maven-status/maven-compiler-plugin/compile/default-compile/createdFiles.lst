@@ -1,8 +1,11 @@
 com\ludexandria\controller\ImportacionController.class
 com\ludexandria\service\BibliotecaService.class
 com\ludexandria\controller\BibliotecaController.class
+com\ludexandria\service\GeminiService$Seleccion.class
 com\ludexandria\service\BibliotecaService$JuegoPopular.class
 com\ludexandria\dao\UsuarioDao.class
+com\ludexandria\dto\RecomendacionResponse.class
+com\ludexandria\service\GeminiService$Candidato.class
 com\ludexandria\dao\JuegoDao.class
 com\ludexandria\dto\JuegoSearchResponse.class
 com\ludexandria\dto\BibliotecaRequest.class
@@ -14,8 +17,10 @@ com\ludexandria\LudexandriaApplication.class
 com\ludexandria\config\SecurityConfig.class
 com\ludexandria\service\RecomendacionService.class
 com\ludexandria\service\AuthService.class
+com\ludexandria\service\GeminiService$GeminiException.class
 com\ludexandria\dao\BibliotecaDao.class
 com\ludexandria\controller\RecomendacionController.class
+com\ludexandria\service\GeminiService.class
 com\ludexandria\service\JuegoService.class
 com\ludexandria\controller\AuthController.class
 com\ludexandria\controller\JuegoController.class

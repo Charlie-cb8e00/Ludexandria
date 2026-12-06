@@ -74,7 +74,7 @@ export default function Search() {
             <header className="page-header">
                 <h1>Buscar juegos</h1>
             </header>
-            <p>Busca en tu catálogo local, Steam y, si está configurado, IGDB. Los resultados se guardan en la base de datos.</p>
+            <p>Busca por una parte del nombre, sin distinguir mayúsculas y minúsculas, en tu catálogo local, Steam y, si está configurado, IGDB. Los resultados se guardan en la base de datos.</p>
             {sources && (
                 <p role="status">
                     Steam: integrado (se comprobará al buscar) · IGDB: {sources.igdb ? "configurado" : "sin configurar (requiere IGDB_CLIENT_ID e IGDB_CLIENT_SECRET)"}

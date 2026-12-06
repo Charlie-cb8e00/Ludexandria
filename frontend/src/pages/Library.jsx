@@ -14,6 +14,7 @@ export default function Library() {
     const [refreshKey, setRefreshKey] = useState(0);
     const [loading, setLoading] = useState(true);
     const [addingPopular, setAddingPopular] = useState(false);
+    const [exporting, setExporting] = useState(false);
     const [notice, setNotice] = useState("");
     const [error, setError] = useState("");
 
@@ -76,11 +77,34 @@ export default function Library() {
         }
     }
 
+    async function exportarCsv() {
+        setExporting(true);
+        setError("");
+        try {
+            const { data } = await api.get("/biblioteca/exportar", { responseType: "blob" });
+            const url = window.URL.createObjectURL(data);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "ludexandria-biblioteca.csv";
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+        } catch (requestError) {
+            setError(getApiErrorMessage(requestError, "No se pudo exportar la biblioteca."));
+        } finally {
+            setExporting(false);
+        }
+    }
+
     return (
         <section aria-labelledby="library-title">
             <h1 id="library-title">Mi biblioteca</h1>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 <Link className="btn btn--ghost" to="/importar">Importar CSV</Link>
+                <button type="button" onClick={exportarCsv} disabled={exporting}>
+                    {exporting ? "Exportando…" : "Exportar biblioteca a CSV"}
+                </button>
                 <button type="button" onClick={anadirPopulares} disabled={addingPopular}>
                     {addingPopular ? "Añadiendo…" : "Añadir selección popular (50 juegos)"}
                 </button>

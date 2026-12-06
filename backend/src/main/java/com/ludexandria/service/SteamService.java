@@ -70,7 +70,7 @@ public class SteamService {
         for (JsonNode item : items) {
             String tipo = item.path("type").asText("game");
             long appId = item.path("id").asLong(item.path("appid").asLong(0));
-            if (appId < 1 || !"game".equalsIgnoreCase(tipo)) continue;
+            if (appId < 1 || !("app".equalsIgnoreCase(tipo) || "game".equalsIgnoreCase(tipo))) continue;
             resultados.add(item);
             if (resultados.size() >= maxResultados) break;
         }

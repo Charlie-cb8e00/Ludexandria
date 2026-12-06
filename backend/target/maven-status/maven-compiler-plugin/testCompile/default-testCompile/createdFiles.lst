@@ -1,2 +1,6 @@
-com\ludexandria\service\JuegoServiceTest.class
+com\ludexandria\service\GeminiServiceTest.class
 com\ludexandria\service\BibliotecaServiceTest.class
+com\ludexandria\service\ImportacionServiceTest.class
+com\ludexandria\service\RecomendacionServiceTest.class
+com\ludexandria\service\SteamServiceTest.class
+com\ludexandria\service\JuegoServiceTest.class

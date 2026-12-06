@@ -7,6 +7,7 @@ export default function Assistant() {
     const [plataforma, setPlataforma] = useState("");
     const [animo, setAnimo] = useState("");
     const [resultados, setResultados] = useState([]);
+    const [aviso, setAviso] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
@@ -14,9 +15,11 @@ export default function Assistant() {
         e.preventDefault();
         setLoading(true);
         setError("");
+        setAviso("");
         try {
             const { data } = await api.post("/recomendaciones", { tiempo, plataforma, animo });
-            setResultados(data);
+            setResultados(data.recomendaciones);
+            setAviso(data.advertencia || "");
         } catch (requestError) {
             setError(getApiErrorMessage(requestError, "No se pudieron cargar las recomendaciones."));
         } finally {
@@ -27,7 +30,10 @@ export default function Assistant() {
     return (
         <div>
             <h1>Asistente de recomendaciones</h1>
-            <p>Elige entre los juegos pendientes de tu biblioteca según el tiempo disponible.</p>
+            <p>
+                Combina juegos pendientes de tu biblioteca con títulos del catálogo que todavía no tienes.
+                Usa Gemini si está configurado; si no, te muestra recomendaciones locales.
+            </p>
             <form onSubmit={recomendar} style={{ display: "grid", gap: 8, maxWidth: 400 }}>
                 <label>
                     Tiempo disponible (min)
@@ -47,12 +53,17 @@ export default function Assistant() {
             </form>
 
             {error && <p className="alert alert--error" role="alert">{error}</p>}
+            {aviso && <p role="status">{aviso}</p>}
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 16 }}>
                 {resultados.map((r) => (
                     <div key={r.juego.id}>
                         <GameCard juego={r.juego} />
-                        <p style={{ fontSize: 13, maxWidth: 180 }}>{r.motivo}</p>
+                        <p style={{ fontSize: 13, maxWidth: 180 }}>
+                            <strong>{r.enBiblioteca ? "De tus pendientes" : "Aún no lo tienes"}</strong>
+                            <br />
+                            {r.motivo}
+                        </p>
                     </div>
                 ))}
             </div>

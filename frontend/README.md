@@ -64,9 +64,10 @@ Wikipedia para completar la información. No se descargan catálogos completos.
 - IGDB es opcional y necesita las credenciales de Twitch indicadas en la guía del
   backend. Las portadas remotas dependen de que Steam o IGDB estén accesibles desde
   la red del usuario; si una imagen falla, se muestra una imagen de reemplazo.
-- El asistente actual no usa un modelo de IA: recomienda hasta cinco juegos
-  pendientes según el tiempo y la duración conocida. El ánimo y la plataforma que
-  se escriben solo aparecen en el motivo; todavía no cambian la selección.
+- El asistente combina pendientes con juegos del catálogo local que el usuario aún no
+  tiene, hasta cinco recomendaciones. Con `GEMINI_API_KEY` en el backend, Gemini tiene
+  en cuenta tiempo, plataforma y ánimo; sin clave o si el servicio falla, se muestran
+  recomendaciones locales y un aviso. El catálogo no contiene todos los juegos de Steam.
 
 ### Optimizaciones que podemos abordar después
 
@@ -76,18 +77,7 @@ Wikipedia para completar la información. No se descargan catálogos completos.
    mediciones demuestren que hacen falta.
 3. Completar la revisión de accesibilidad y comprobar el contraste de colores.
 
-### Plan para integrar Gemini
-
-Cuando tengamos una clave de Gemini:
-
-1. Guardarla en el backend como variable de entorno (por ejemplo,
-   `GEMINI_API_KEY`); nunca incluirla en React, en este README ni en el repositorio.
-2. Hacer que el backend llame a Gemini. El navegador debe seguir llamando a nuestra
-   API, para proteger la clave y poder controlar errores y tiempos de espera.
-3. Enviar solo la información necesaria para recomendar —por ejemplo, los juegos
-   pendientes y las preferencias indicadas— y no enviar datos personales.
-4. Pedir una respuesta estructurada, comprobar en el backend que los juegos
-   recomendados pertenecen a la biblioteca del usuario y mostrar un mensaje útil si
-   Gemini no responde.
-5. Mantener una alternativa local para que el asistente siga funcionando si la API
-   no está configurada o no está disponible, y probar ambos caminos con tests.
+La clave de Gemini se configura sólo en el backend; no la incluyas en el frontend ni
+en archivos versionados. El backend envía preferencias y datos mínimos del catálogo,
+valida que las selecciones de Gemini pertenezcan a los juegos permitidos y mantiene
+una alternativa local si la API no está disponible.

@@ -27,6 +27,9 @@ Necesitas Java 17 o más reciente, Maven, Node.js con npm y MySQL 8.
 El backend escucha en <http://localhost:8080>. Para configurar contraseñas y
 fuentes externas, consulta [la guía del backend](./backend/README.md).
 Los valores `root` y `root` son solo para desarrollo local, no para publicar la app.
+En «Buscar juegos» puedes buscar por una parte del nombre y añadir los resultados
+de Steam a tu biblioteca. En «Mi biblioteca», usa «Exportar biblioteca a CSV» para
+descargar todos tus juegos.
 
 ## Cómo se conectan las piezas
 
@@ -64,8 +67,8 @@ Cada parte tiene una guía propia: [frontend](./frontend/README.md) y
 - **IGDB:** opcional. Para usarlo, configura las credenciales de Twitch que explica
   la guía del backend.
 - **Wikipedia:** aporta información e imágenes adicionales a algunas fichas.
-- **IA generativa:** todavía no está conectada; las recomendaciones actuales usan
-  los juegos que ya tienes guardados.
+- **Gemini:** opcional; configura `GEMINI_API_KEY` sólo en el backend para ordenar
+  recomendaciones por tiempo, plataforma y ánimo. Sin clave, se usa el recomendador local.
 
 ## Comprobar cambios
 

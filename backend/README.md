@@ -35,6 +35,8 @@ En un servidor real, configura estos valores como variables de entorno:
 | `CORS_ALLOWED_ORIGINS` | Dirección del frontend permitida |
 | `SERVER_PORT` | Puerto de la API; por defecto, `8080` |
 | `JWT_EXPIRATION_MS` | Duración de sesión en milisegundos; por defecto, 24 horas |
+| `GEMINI_API_KEY` | Clave de Gemini; opcional, necesaria para recomendaciones con IA |
+| `GEMINI_MODEL` | Modelo de Gemini; por defecto, `gemini-3.8-flash` |
 
 El valor JWT predeterminado solo sirve para desarrollo. No uses ese valor al publicar
 la app.
@@ -42,6 +44,9 @@ la app.
 ## Fuentes de juegos
 
 - Steam se consulta al buscar y no necesita una clave.
+- La búsqueda admite coincidencias parciales y no distingue entre mayúsculas y minúsculas.
+- Los resultados de Steam se pueden añadir desde su ficha; la biblioteca completa se
+  descarga como CSV desde «Mi biblioteca» (`GET /api/biblioteca/exportar`).
 - IGDB es opcional; requiere `IGDB_CLIENT_ID` y `IGDB_CLIENT_SECRET` de una aplicación
   de Twitch.
 - Las consultas externas tienen un máximo de 3 segundos para conectar y 8 para
@@ -49,8 +54,22 @@ la app.
   se continúa con los resultados locales.
 - No se descargan catálogos completos.
 
-Las recomendaciones actuales seleccionan juegos pendientes de la biblioteca; no usan
-una API de IA.
+Las recomendaciones actuales combinan juegos pendientes del usuario con títulos del
+catálogo que aún no tiene. Si `GEMINI_API_KEY` está configurada, Gemini los ordena según
+tiempo, plataforma y ánimo. Sin clave o si Gemini falla, el backend conserva las
+recomendaciones locales y muestra un aviso. No se envían datos personales del usuario.
+El catálogo popular local y las búsquedas guardadas no contienen todos los juegos de Steam.
+
+En PowerShell, carga la clave nueva de forma oculta antes de arrancar el backend:
+
+```powershell
+$key = Read-Host "GEMINI_API_KEY" -AsSecureString
+$env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new("", $key).Password
+mvn spring-boot:run
+```
+
+La clave sólo se lee en el backend. No la pongas en React, archivos del repositorio ni en
+la URL de la API. Si se publicó o compartió por accidente, revócala y genera otra.
 
 ## Cómo encontrar el código
 
@@ -90,7 +109,7 @@ Todas requieren iniciar sesión, salvo registro, acceso y documentación Swagger
 | `PUT` | `/api/biblioteca/{id}` | Cambiar estado, nota u horas |
 | `DELETE` | `/api/biblioteca/{id}` | Quitar un juego |
 | `POST` | `/api/importaciones` | Importar un archivo CSV |
-| `POST` | `/api/recomendaciones` | Elegir juegos pendientes según el tiempo |
+| `POST` | `/api/recomendaciones` | Recomendar pendientes y juegos que faltan en la biblioteca |
 
 La consulta de biblioteca por juego responde `204` si el usuario aún no lo ha añadido.
 La búsqueda de juegos acepta `page` y `size` (máximo 50) y devuelve `juegos`,

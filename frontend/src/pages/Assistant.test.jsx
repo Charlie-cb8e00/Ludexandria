@@ -1,0 +1,41 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import api from "../api/client";
+import Assistant from "./Assistant";
+
+vi.mock("../api/client", () => ({
+    default: { post: vi.fn() },
+    getApiErrorMessage: (_error, fallback) => fallback,
+}));
+
+vi.mock("../components/GameCard", () => ({
+    default: ({ juego }) => <article>{juego.nombre}</article>,
+}));
+
+describe("Assistant", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it("muestra recomendaciones y avisos del backend", async () => {
+        api.post.mockResolvedValue({
+            data: {
+                recomendaciones: [{
+                    juego: { id: 1, nombre: "Hollow Knight" },
+                    motivo: "Una aventura que encaja con tu ánimo.",
+                    enBiblioteca: false,
+                }],
+                advertencia: "Gemini no está configurado; se muestran recomendaciones locales.",
+            },
+        });
+        render(<Assistant />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Recomiéndame" }));
+
+        expect(await screen.findByText("Hollow Knight")).toBeInTheDocument();
+        expect(screen.getByText("Aún no lo tienes")).toBeInTheDocument();
+        expect(screen.getByRole("status")).toHaveTextContent(
+            "Gemini no está configurado; se muestran recomendaciones locales.",
+        );
+    });
+});
