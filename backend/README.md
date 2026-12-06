@@ -9,6 +9,10 @@ Necesitas Java 25 LTS o más reciente, Maven y MySQL 8. Inicia MySQL y, desde un
 ejecuta:
 
 ```powershell
+$dbPassword = Read-Host "Contraseña de MySQL" -AsSecureString
+$env:DATABASE_PASSWORD = [System.Net.NetworkCredential]::new("", $dbPassword).Password
+$jwtSecret = Read-Host "JWT_SECRET (32 caracteres o más)" -AsSecureString
+$env:JWT_SECRET = [System.Net.NetworkCredential]::new("", $jwtSecret).Password
 mvn spring-boot:run
 ```
 
@@ -21,17 +25,18 @@ Para arrancar el frontend, sigue [su guía](../frontend/README.md).
 
 Los valores de desarrollo están en
 [`src/main/resources/application.properties`](./src/main/resources/application.properties).
-Por defecto, MySQL usa `localhost`, usuario `root` y contraseña `root`. La app crea la
-base `ludexandria` y las tablas que falten; no borra los datos existentes.
-Estas credenciales predeterminadas son solo para desarrollo local.
+Por defecto, MySQL usa `localhost` y el usuario `root`. La app crea la base `ludexandria`
+y las tablas que falten; no borra los datos existentes. La contraseña de MySQL y el
+secreto JWT son obligatorios y deben cargarse en variables de entorno.
 
 En un servidor real, configura estos valores como variables de entorno:
 
 | Variable | Qué cambia |
 |---|---|
 | `DATABASE_URL` | Dirección de MySQL |
-| `DATABASE_USERNAME` y `DATABASE_PASSWORD` | Usuario y contraseña de MySQL |
-| `JWT_SECRET` | Clave privada para las sesiones; usa una propia de 32 caracteres o más |
+| `DATABASE_USERNAME` | Usuario de MySQL; por defecto, `root` |
+| `DATABASE_PASSWORD` | Contraseña de MySQL; obligatoria, sin valor predeterminado |
+| `JWT_SECRET` | Clave privada para las sesiones; obligatoria, 32 caracteres o más |
 | `CORS_ALLOWED_ORIGINS` | Dirección del frontend permitida |
 | `SERVER_PORT` | Puerto de la API; por defecto, `8080` |
 | `JWT_EXPIRATION_MS` | Duración de sesión en milisegundos; por defecto, 24 horas |
@@ -39,8 +44,8 @@ En un servidor real, configura estos valores como variables de entorno:
 | `GEMINI_MODEL` | Modelo de Gemini; por defecto, `gemini-3.8-flash` |
 | `GEMINI_DAILY_TOKEN_LIMIT` | Límite diario por usuario; por defecto, 20 000 tokens |
 
-El valor JWT predeterminado solo sirve para desarrollo. No uses ese valor al publicar
-la app.
+No guardes estas variables en el repositorio ni reutilices valores de desarrollo en
+producción.
 
 ## Fuentes de juegos
 

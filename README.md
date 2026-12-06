@@ -26,7 +26,8 @@ Necesitas Java 25 LTS o más reciente, Maven, Node.js con npm y MySQL 8.
 
 El backend escucha en <http://localhost:8080>. Para configurar contraseñas y
 fuentes externas, consulta [la guía del backend](./backend/README.md).
-Los valores `root` y `root` son solo para desarrollo local, no para publicar la app.
+El backend requiere `DATABASE_PASSWORD` y `JWT_SECRET` en su terminal; la guía explica
+cómo configurarlos sin guardarlos en el repositorio.
 En «Buscar juegos» puedes buscar por una parte del nombre y añadir los resultados
 de Steam a tu biblioteca. En «Mi biblioteca», usa «Exportar biblioteca a CSV» para
 descargar todos tus juegos.
