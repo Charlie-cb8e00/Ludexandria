@@ -60,16 +60,17 @@ public class GeminiService {
         return apiKey != null && !apiKey.isBlank();
     }
 
-    public List<Seleccion> recomendar(
+    public Resultado recomendar(
             List<Candidato> candidatos, int tiempo, String plataforma, String animo) {
         if (!isConfigured()) {
             throw new GeminiException("Gemini no está configurado.");
         }
 
+        String input = crearEntrada(candidatos, tiempo, plataforma, animo);
         ObjectNode request = objectMapper.createObjectNode();
         request.put("model", model);
         request.put("system_instruction", SYSTEM_INSTRUCTION);
-        request.put("input", crearEntrada(candidatos, tiempo, plataforma, animo));
+        request.put("input", input);
         request.put("store", false);
         request.putObject("generation_config").put("max_output_tokens", 700);
 
@@ -79,7 +80,8 @@ public class GeminiService {
         headers.set("Api-Revision", "2026-05-20");
         JsonNode response = restTemplate.postForObject(
                 INTERACTIONS_URI, new HttpEntity<>(request, headers), JsonNode.class);
-        return leerSelecciones(response, candidatos);
+        String texto = extraerTexto(response);
+        return new Resultado(leerSelecciones(texto, candidatos), input, texto, leerTokens(response));
     }
 
     private String crearEntrada(List<Candidato> candidatos, int tiempo, String plataforma, String animo) {
@@ -107,8 +109,7 @@ public class GeminiService {
         }
     }
 
-    private List<Seleccion> leerSelecciones(JsonNode response, List<Candidato> candidatos) {
-        String text = extraerTexto(response);
+    private List<Seleccion> leerSelecciones(String text, List<Candidato> candidatos) {
         JsonNode parsed;
         try {
             parsed = objectMapper.readTree(text);
@@ -142,10 +143,7 @@ public class GeminiService {
     }
 
     private String extraerTexto(JsonNode response) {
-        JsonNode interaction = response == null ? null : response.path("interaction");
-        if (interaction != null && interaction.isObject()) {
-            response = interaction;
-        }
+        response = obtenerInteraction(response);
         if (response == null || !"completed".equals(response.path("status").asText())) {
             throw new GeminiException("Gemini no completó la recomendación.");
         }
@@ -160,11 +158,28 @@ public class GeminiService {
         throw new GeminiException("Gemini devolvió una respuesta vacía.");
     }
 
+    private int leerTokens(JsonNode response) {
+        JsonNode usage = obtenerInteraction(response).path("usage");
+        JsonNode total = usage.path("total_tokens");
+        if (total.canConvertToInt() && total.asInt() >= 0) {
+            return total.asInt();
+        }
+        throw new GeminiException("Gemini no devolvió el consumo total de tokens.");
+    }
+
+    private JsonNode obtenerInteraction(JsonNode response) {
+        JsonNode interaction = response == null ? null : response.path("interaction");
+        return interaction != null && interaction.isObject() ? interaction : response;
+    }
+
     public record Candidato(Long juegoId, String nombre, Integer duracionMinutos,
                             Double notaIgdb, boolean enBiblioteca) {
     }
 
     public record Seleccion(Long juegoId, String motivo) {
+    }
+
+    public record Resultado(List<Seleccion> selecciones, String peticion, String respuesta, int tokens) {
     }
 
     public static class GeminiException extends RuntimeException {

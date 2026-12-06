@@ -1,14 +1,19 @@
 package com.ludexandria.service;
 
 import com.ludexandria.dao.BibliotecaDao;
+import com.ludexandria.dao.ConsumoIaDao;
 import com.ludexandria.dao.JuegoDao;
 import com.ludexandria.dto.RecomendacionRequest;
 import com.ludexandria.dto.RecomendacionResponse;
+import com.ludexandria.exception.ApiException;
 import com.ludexandria.model.BibliotecaItem;
 import com.ludexandria.model.Juego;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
@@ -32,15 +37,22 @@ public class RecomendacionService {
     private final JuegoDao juegoDao;
     private final BibliotecaService bibliotecaService;
     private final GeminiService geminiService;
+    private final ConsumoIaDao consumoIaDao;
+    private final int limiteTokensDiario;
 
     public RecomendacionService(BibliotecaDao bibliotecaDao, JuegoDao juegoDao,
-                                BibliotecaService bibliotecaService, GeminiService geminiService) {
+                                BibliotecaService bibliotecaService, GeminiService geminiService,
+                                ConsumoIaDao consumoIaDao,
+                                @Value("${app.gemini.daily-token-limit:20000}") int limiteTokensDiario) {
         this.bibliotecaDao = bibliotecaDao;
         this.juegoDao = juegoDao;
         this.bibliotecaService = bibliotecaService;
         this.geminiService = geminiService;
+        this.consumoIaDao = consumoIaDao;
+        this.limiteTokensDiario = limiteTokensDiario;
     }
 
+    @Transactional(noRollbackFor = ApiException.class)
     public RecomendacionResponse recomendar(Long idUsuario, RecomendacionRequest req) {
         bibliotecaService.asegurarCatalogoPopular();
         int tiempo = req.getTiempo() <= 0 ? 60 : req.getTiempo();
@@ -61,14 +73,30 @@ public class RecomendacionService {
 
         List<GeminiService.Candidato> candidatos = crearCandidatos(pendientesValidos, noEnBiblioteca);
         try {
-            List<GeminiService.Seleccion> selecciones = geminiService
+            int tokensUsados = consumoIaDao.bloquearYConsultarTokensHoy(idUsuario);
+            if (tokensUsados >= limiteTokensDiario) {
+                throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,
+                        "Has alcanzado el límite diario de tokens para recomendaciones con Gemini.");
+            }
+
+            GeminiService.Resultado resultado = geminiService
                     .recomendar(candidatos, tiempo, req.getPlataforma(), req.getAnimo());
+            consumoIaDao.registrarRecomendacion(
+                    idUsuario, resultado.peticion(), resultado.respuesta(), resultado.tokens());
+            if (resultado.tokens() > limiteTokensDiario - tokensUsados) {
+                throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,
+                        "La solicitud superó el límite diario de tokens para Gemini.");
+            }
+
+            List<GeminiService.Seleccion> selecciones = resultado.selecciones();
             selecciones = asegurarMezcla(selecciones, candidatos);
             List<Map<String, Object>> recomendaciones = selecciones
                     .stream()
                     .map(seleccion -> crearRecomendacion(seleccion, candidatos))
                     .toList();
             return new RecomendacionResponse(recomendaciones, null);
+        } catch (ApiException e) {
+            throw e;
         } catch (GeminiService.GeminiException | RestClientException e) {
             String causa = e instanceof RestClientResponseException responseException
                     ? "HTTP " + responseException.getStatusCode()

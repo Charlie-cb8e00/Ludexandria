@@ -1,9 +1,11 @@
 package com.ludexandria.service;
 
 import com.ludexandria.dao.BibliotecaDao;
+import com.ludexandria.dao.ConsumoIaDao;
 import com.ludexandria.dao.JuegoDao;
 import com.ludexandria.dto.RecomendacionRequest;
 import com.ludexandria.dto.RecomendacionResponse;
+import com.ludexandria.exception.ApiException;
 import com.ludexandria.model.BibliotecaItem;
 import com.ludexandria.model.Juego;
 import org.junit.jupiter.api.Test;
@@ -15,6 +17,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
 class RecomendacionServiceTest {
@@ -25,6 +28,7 @@ class RecomendacionServiceTest {
         JuegoDao juegoDao = mock(JuegoDao.class);
         BibliotecaService bibliotecaService = mock(BibliotecaService.class);
         GeminiService geminiService = mock(GeminiService.class);
+        ConsumoIaDao consumoIaDao = mock(ConsumoIaDao.class);
         when(bibliotecaDao.findByUsuario(7L, "pendiente")).thenReturn(List.of(
                 item(1L, "Hades"),
                 item(2L, "Celeste"),
@@ -36,7 +40,7 @@ class RecomendacionServiceTest {
                 juego(6L, "Balatro")
         ));
         RecomendacionService service = new RecomendacionService(
-                bibliotecaDao, juegoDao, bibliotecaService, geminiService);
+                bibliotecaDao, juegoDao, bibliotecaService, geminiService, consumoIaDao, 20_000);
 
         RecomendacionResponse response =
                 service.recomendar(7L, new RecomendacionRequest());
@@ -59,17 +63,21 @@ class RecomendacionServiceTest {
         JuegoDao juegoDao = mock(JuegoDao.class);
         BibliotecaService bibliotecaService = mock(BibliotecaService.class);
         GeminiService geminiService = mock(GeminiService.class);
+        ConsumoIaDao consumoIaDao = mock(ConsumoIaDao.class);
         Juego pendiente = juego(1L, "Hades");
         Juego recomendado = juego(5L, "Hollow Knight");
         when(bibliotecaDao.findByUsuario(7L, "pendiente")).thenReturn(List.of(item(1L, "Hades")));
         when(juegoDao.findNotInLibrary(7L, 100)).thenReturn(List.of(recomendado));
         when(geminiService.isConfigured()).thenReturn(true);
+        when(consumoIaDao.bloquearYConsultarTokensHoy(7L)).thenReturn(0);
         when(geminiService.recomendar(anyList(), eq(60), eq("PC"), eq("relajado")))
-                .thenReturn(List.of(new GeminiService.Seleccion(1L, "Explora a tu ritmo.")));
+                .thenReturn(new GeminiService.Resultado(
+                        List.of(new GeminiService.Seleccion(1L, "Explora a tu ritmo.")),
+                        "{\"plataforma\":\"PC\"}", "[{\"juegoId\":1}]", 34));
         when(juegoDao.findById(1L)).thenReturn(Optional.of(pendiente));
         when(juegoDao.findById(5L)).thenReturn(Optional.of(recomendado));
         RecomendacionService service = new RecomendacionService(
-                bibliotecaDao, juegoDao, bibliotecaService, geminiService);
+                bibliotecaDao, juegoDao, bibliotecaService, geminiService, consumoIaDao, 20_000);
         RecomendacionRequest request = new RecomendacionRequest();
         request.setPlataforma("PC");
         request.setAnimo("relajado");
@@ -80,11 +88,34 @@ class RecomendacionServiceTest {
         assertEquals(2, response.recomendaciones().size());
         assertFalse((Boolean) response.recomendaciones().get(1).get("enBiblioteca"));
         assertEquals("Hollow Knight", ((Juego) response.recomendaciones().get(1).get("juego")).getNombre());
+        verify(consumoIaDao).registrarRecomendacion(
+                7L, "{\"plataforma\":\"PC\"}", "[{\"juegoId\":1}]", 34);
         verify(geminiService).recomendar(argThat(candidates ->
                         candidates.size() == 2
                                 && candidates.stream().anyMatch(GeminiService.Candidato::enBiblioteca)
                                 && candidates.stream().anyMatch(candidato -> !candidato.enBiblioteca())),
                 eq(60), eq("PC"), eq("relajado"));
+    }
+
+    @Test
+    void rechazaCon429CuandoSeAgotaElLimiteDiario() {
+        BibliotecaDao bibliotecaDao = mock(BibliotecaDao.class);
+        JuegoDao juegoDao = mock(JuegoDao.class);
+        BibliotecaService bibliotecaService = mock(BibliotecaService.class);
+        GeminiService geminiService = mock(GeminiService.class);
+        ConsumoIaDao consumoIaDao = mock(ConsumoIaDao.class);
+        when(bibliotecaDao.findByUsuario(7L, "pendiente")).thenReturn(List.of());
+        when(juegoDao.findNotInLibrary(7L, 100)).thenReturn(List.of(juego(5L, "Hollow Knight")));
+        when(geminiService.isConfigured()).thenReturn(true);
+        when(consumoIaDao.bloquearYConsultarTokensHoy(7L)).thenReturn(20_000);
+        RecomendacionService service = new RecomendacionService(
+                bibliotecaDao, juegoDao, bibliotecaService, geminiService, consumoIaDao, 20_000);
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> service.recomendar(7L, new RecomendacionRequest()));
+
+        assertEquals(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS, error.getStatus());
+        verify(geminiService, never()).recomendar(anyList(), anyInt(), any(), any());
     }
 
     private BibliotecaItem item(Long idJuego, String nombre) {

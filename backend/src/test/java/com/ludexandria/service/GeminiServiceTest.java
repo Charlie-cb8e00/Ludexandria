@@ -31,6 +31,7 @@ class GeminiServiceTest {
         when(builder.build()).thenReturn(restTemplate);
         ObjectNode response = objectMapper.createObjectNode().putObject("interaction");
         response.put("status", "completed");
+        response.putObject("usage").put("total_tokens", 45);
         ObjectNode step = response.putArray("steps").addObject();
         step.put("type", "model_output");
         String output = objectMapper.writeValueAsString(List.of(
@@ -45,16 +46,19 @@ class GeminiServiceTest {
                 .postForObject(eq(endpoint), any(HttpEntity.class), eq(JsonNode.class));
         GeminiService service = new GeminiService(builder, objectMapper, "test-api-key", "gemini-3.8-flash");
 
-        List<GeminiService.Seleccion> results = service.recomendar(
+        GeminiService.Resultado results = service.recomendar(
                 List.of(new GeminiService.Candidato(4L, "Hades", 120, 90.0, false)),
                 60,
                 "PC",
                 "relajado"
         );
 
-        assertEquals(1, results.size());
-        assertEquals(4L, results.get(0).juegoId());
-        assertEquals("Una aventura que encaja con tu ánimo.", results.get(0).motivo());
+        assertEquals(1, results.selecciones().size());
+        assertEquals(4L, results.selecciones().get(0).juegoId());
+        assertEquals("Una aventura que encaja con tu ánimo.", results.selecciones().get(0).motivo());
+        assertEquals(45, results.tokens());
+        assertEquals("PC", objectMapper.readTree(results.peticion()).path("plataforma").asText());
+        assertEquals(output, results.respuesta());
         var requestCaptor = org.mockito.ArgumentCaptor.forClass(HttpEntity.class);
         verify(restTemplate).postForObject(eq(endpoint), requestCaptor.capture(), eq(JsonNode.class));
         HttpEntity<?> request = requestCaptor.getValue();

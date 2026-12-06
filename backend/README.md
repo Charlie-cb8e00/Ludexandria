@@ -37,6 +37,7 @@ En un servidor real, configura estos valores como variables de entorno:
 | `JWT_EXPIRATION_MS` | Duración de sesión en milisegundos; por defecto, 24 horas |
 | `GEMINI_API_KEY` | Clave de Gemini; opcional, necesaria para recomendaciones con IA |
 | `GEMINI_MODEL` | Modelo de Gemini; por defecto, `gemini-3.8-flash` |
+| `GEMINI_DAILY_TOKEN_LIMIT` | Límite diario por usuario; por defecto, 20 000 tokens |
 
 El valor JWT predeterminado solo sirve para desarrollo. No uses ese valor al publicar
 la app.
