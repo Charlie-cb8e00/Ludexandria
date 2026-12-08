@@ -31,6 +31,8 @@ describe("Assistant", () => {
 
         expect(await screen.findByText("Hollow Knight")).toBeInTheDocument();
         expect(screen.getByText("Aún no lo tienes")).toBeInTheDocument();
+        expect(screen.getByText("Hollow Knight").closest(".game-card"))
+            .toHaveStyle({ width: "140px" });
         const reason = screen.getByText("Una aventura que encaja con tu ánimo.");
         expect(reason.closest(".game-card")).toContainElement(
             screen.getByText("Razón para escoger"),
@@ -59,5 +61,7 @@ describe("Assistant", () => {
 
         expect(await screen.findByText("De tu biblioteca")).toBeInTheDocument();
         expect(screen.getByText("Fuente: Gemini")).toBeInTheDocument();
+        expect(screen.getByText("Hades").closest(".game-card"))
+            .toHaveStyle({ width: "180px" });
     });
 });

@@ -91,7 +91,7 @@ export default function Assistant() {
             >
                 {resultados.map((r) => (
                     <div key={r.juego.id}>
-                        <GameCard juego={r.juego} motivo={r.motivo} />
+                        <GameCard juego={r.juego} motivo={r.motivo} compact={!r.enBiblioteca} />
                         <p style={{ fontSize: 13, maxWidth: 180 }}>
                             <strong>{r.enBiblioteca ? "De tu biblioteca" : "Aún no lo tienes"}</strong>
                         </p>

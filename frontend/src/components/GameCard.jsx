@@ -1,13 +1,14 @@
 import { Link } from "react-router-dom";
 import { COVER_PLACEHOLDER } from "../constants/covers";
 
-export default function GameCard({ juego, bibliotecaItem, motivo, children }) {
+export default function GameCard({ juego, bibliotecaItem, motivo, children, compact = false }) {
     // Las portadas de IGDB se reducen en las tarjetas; la ficha conserva la imagen completa.
     const portadaTarjeta = juego.urlPortada?.replace("/t_cover_big/", "/t_cover_small/");
     const steamCoverPath = portadaTarjeta?.match(
         /^(https:\/\/[^/]+\/steam\/apps\/\d+)\/library_600x900\.jpg$/,
     )?.[1];
     const portadaAlternativa = steamCoverPath ? `${steamCoverPath}/header.jpg` : null;
+    const cardWidth = compact ? 140 : 180;
 
     const contenido = (
         <>
@@ -16,8 +17,8 @@ export default function GameCard({ juego, bibliotecaItem, motivo, children }) {
                     src={portadaTarjeta || COVER_PLACEHOLDER}
                     alt={juego.nombre}
                     className="game-card__cover"
-                    width="180"
-                    height="240"
+                    width={cardWidth}
+                    height={Math.round(cardWidth * 4 / 3)}
                     loading={portadaTarjeta ? "lazy" : "eager"}
                     decoding="async"
                     fetchPriority={portadaTarjeta ? "low" : "auto"}
@@ -53,7 +54,7 @@ export default function GameCard({ juego, bibliotecaItem, motivo, children }) {
         </>
     );
     const card = (
-        <article className="game-card" data-status={bibliotecaItem?.estado} style={{ width: 180 }}>
+        <article className="game-card" data-status={bibliotecaItem?.estado} style={{ width: cardWidth }}>
             {children ? (
                 <>
                     <Link to={`/juegos/${juego.id}`} className="game-card__link">

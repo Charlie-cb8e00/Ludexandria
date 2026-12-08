@@ -77,18 +77,25 @@ public class SteamService {
         if (resultados.isEmpty()) return ProviderSearchResult.sinResultados();
 
         JsonNode detalles = null;
-        String advertencia = null;
         try {
             detalles = cargarDetalles(resultados);
         } catch (RestClientException e) {
-            log.warn("Steam no devolvió detalles; se guardarán los títulos de la búsqueda.", e);
-            advertencia = "Steam devolvió títulos, pero no se pudieron cargar sus detalles.";
+            log.warn("Falló la petición de detalles en lote de Steam; se reintentará por juego.", e);
         }
         List<Juego> juegos = new ArrayList<>();
+        int detallesNoDisponibles = 0;
         for (JsonNode item : resultados) {
             long appId = item.path("id").asLong(item.path("appid").asLong(0));
-            JsonNode detalle = detalles == null ? null : detalles.path(Long.toString(appId)).path("data");
-            if (detalle != null && !detalle.isObject()) detalle = null;
+            JsonNode detalle = extraerDetalle(detalles, appId);
+            if (detalle == null) {
+                try {
+                    detalle = extraerDetalle(cargarDetalles(List.of(item)), appId);
+                } catch (RestClientException e) {
+                    log.warn("No se pudieron cargar detalles de Steam para appId {}: {}",
+                            appId, e.getMessage());
+                }
+            }
+            if (detalle == null) detallesNoDisponibles++;
 
             Juego juego = new Juego();
             juego.setNombre(texto(detalle, "name", item.path("name").asText("")));
@@ -104,7 +111,18 @@ public class SteamService {
             juego.setUltimaActualizacion(Instant.now());
             juegos.add(juegoDao.saveOrUpdate(juego));
         }
+        String advertencia = detallesNoDisponibles == 0 ? null
+                : "Steam devolvió títulos, pero no se pudieron cargar los detalles de "
+                + detallesNoDisponibles + " resultado(s); se muestran los datos básicos.";
         return new ProviderSearchResult(juegos, advertencia);
+    }
+
+    private JsonNode extraerDetalle(JsonNode respuesta, long appId) {
+        if (respuesta == null) return null;
+        JsonNode resultado = respuesta.path(Long.toString(appId));
+        if (!resultado.path("success").asBoolean(false)) return null;
+        JsonNode detalle = resultado.path("data");
+        return detalle.isObject() && detalle.path("name").isTextual() ? detalle : null;
     }
 
     private JsonNode cargarDetalles(List<JsonNode> resultados) {
