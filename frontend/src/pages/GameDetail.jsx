@@ -253,7 +253,7 @@ export default function GameDetail() {
                             <dd>{formatearFecha(game.fechaSalida)}</dd>
                         </div>
                         <div>
-                            <dt>Valoración IGDB</dt>
+                            <dt>Valoración del catálogo</dt>
                             <dd>{game.notaIgdb == null ? "Sin datos" : `${game.notaIgdb.toFixed(1)} / 100`}</dd>
                         </div>
                         <div>

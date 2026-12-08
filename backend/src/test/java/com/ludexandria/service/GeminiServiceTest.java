@@ -44,7 +44,9 @@ class GeminiServiceTest {
         GeminiService service = new GeminiService(builder, objectMapper, "test-api-key", "gemini-3.8-flash");
 
         GeminiService.Resultado results = service.recomendar(
-                List.of(new GeminiService.Candidato(4L, "Hades", 120, 90.0, false)),
+                List.of(new GeminiService.Candidato(
+                        4L, "Hades", 120, 90.0, false,
+                        List.of("PC (Microsoft Windows)"), List.of("Puzzle"))),
                 60,
                 "PC",
                 "relajado"
@@ -67,6 +69,10 @@ class GeminiServiceTest {
                 .get(0).path("parts").get(0).path("text").asText());
         assertEquals("PC", input.path("plataforma").asText());
         assertEquals("relajado", input.path("animo").asText());
+        assertEquals("PC (Microsoft Windows)",
+                input.path("juegosDisponibles").get(0).path("plataformas").get(0).asText());
+        assertEquals("Puzzle",
+                input.path("juegosDisponibles").get(0).path("etiquetas").get(0).asText());
         assertFalse(requestBody.path("systemInstruction").path("parts").get(0)
                 .path("text").asText().isBlank());
     }

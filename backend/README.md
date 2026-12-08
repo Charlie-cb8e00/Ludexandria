@@ -15,6 +15,8 @@ $jwtSecret = Read-Host "JWT_SECRET (32 caracteres o más)" -AsSecureString
 $env:JWT_SECRET = [System.Net.NetworkCredential]::new("", $jwtSecret).Password
 $geminiKey = Read-Host "GEMINI_API_KEY (pulsa Enter si no la usas)" -AsSecureString
 $env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new("", $geminiKey).Password
+$rawgKey = Read-Host "RAWG_API_KEY (pulsa Enter si no la usas)" -AsSecureString
+$env:RAWG_API_KEY = [System.Net.NetworkCredential]::new("", $rawgKey).Password
 mvn spring-boot:run
 ```
 
@@ -50,8 +52,7 @@ en producción. Las variables principales son:
 | `GEMINI_API_KEY` | Clave de Gemini; opcional, necesaria para recomendaciones con IA |
 | `GEMINI_MODEL` | Modelo de Gemini; por defecto, `gemini-4-neon` |
 | `GEMINI_DAILY_TOKEN_LIMIT` | Límite diario por usuario; por defecto, 20 000 tokens |
-| `IGDB_CLIENT_ID` | Identificador opcional de la aplicación de Twitch para IGDB |
-| `IGDB_CLIENT_SECRET` | Secreto opcional de la aplicación de Twitch para IGDB |
+| `RAWG_API_KEY` | Clave opcional de [RAWG](https://rawg.io/apidocs) para buscar juegos y obtener metadatos |
 
 No guardes estas variables en el repositorio ni reutilices valores de desarrollo en
 producción.
@@ -66,18 +67,22 @@ de modelos Gemini](https://ai.google.dev/gemini-api/docs/models). El endpoint de
 - La búsqueda admite coincidencias parciales y no distingue entre mayúsculas y minúsculas.
 - Los resultados de Steam se pueden añadir desde su ficha; la biblioteca completa se
   descarga como CSV desde «Mi biblioteca» (`GET /api/biblioteca/exportar`).
-- IGDB es opcional; requiere `IGDB_CLIENT_ID` y `IGDB_CLIENT_SECRET` de una aplicación
-  de Twitch.
+- RAWG es opcional; requiere una clave de API de una cuenta de RAWG. No requiere
+  Twitch. Solicítala desde [la página de RAWG API](https://rawg.io/apidocs) y
+  configúrala en el backend como `RAWG_API_KEY`; no la compartas ni la pongas en React.
 - Las consultas externas tienen un máximo de 3 segundos para conectar y 8 para
   recibir respuesta. Si una fuente falla o excede el tiempo, se muestran avisos y
   se continúa con los resultados locales.
 - No se descargan catálogos completos.
 
 Las recomendaciones actuales combinan juegos pendientes o en curso del usuario con
-títulos del catálogo que aún no tiene. Si `GEMINI_API_KEY` está configurada, Gemini los
-ordena según tiempo, plataforma y ánimo. Sin clave o si Gemini falla, el fallback local
-prioriza estado, duración disponible, notas y ánimo, y muestra un aviso. No se envían
-datos personales del usuario.
+títulos del catálogo que aún no tiene. Las búsquedas de RAWG y Steam guardan plataformas
+y géneros/etiquetas. La plataforma seleccionada se aplica como filtro estricto y el
+ánimo se contrasta con esas etiquetas, tanto con Gemini como en modo local. Para
+completar los datos de juegos ya guardados, configura `RAWG_API_KEY`, reinicia el
+backend y vuelve a buscar esos juegos. Si no hay metadatos suficientes, no se muestran
+resultados sin verificar y aparece un aviso. Sin clave de Gemini o si Gemini falla, la
+selección local usa esos mismos filtros. No se envían datos personales del usuario.
 El catálogo popular local y las búsquedas guardadas no contienen todos los juegos de Steam.
 
 La clave sólo se lee en el backend y debe configurarse antes de ejecutar

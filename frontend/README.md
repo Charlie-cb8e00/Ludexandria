@@ -52,7 +52,7 @@ Para comprobar la interfaz, ejecuta `npm test`; `npm run lint` revisa el código
 `/login`, `/register`, `/`, `/buscar`, `/biblioteca`, `/juegos/:id`, `/importar`,
 `/asistente`, `/perfil` y `/admin`.
 
-La búsqueda usa Steam y, si está configurado, IGDB. Las fichas pueden consultar
+La búsqueda usa Steam y, si está configurado, RAWG. Las fichas pueden consultar
 Wikipedia para completar la información. No se descargan catálogos completos.
 
 ## Pendiente y mejoras futuras
@@ -61,14 +61,16 @@ Wikipedia para completar la información. No se descargan catálogos completos.
 
 - La búsqueda consulta juegos cuando alguien los busca; no descarga todo el catálogo
   de Steam ni de otros servicios. GOG todavía no está integrado.
-- IGDB es opcional y necesita las credenciales de Twitch indicadas en la guía del
-  backend. Las portadas remotas dependen de que Steam o IGDB estén accesibles desde
+- RAWG es opcional y necesita una clave de API indicada en la guía del backend; no
+  requiere Twitch. Las portadas remotas dependen de que Steam o RAWG estén accesibles desde
   la red del usuario; si falta una portada o falla al cargar, se muestra
   `public/cover-placeholder.svg`.
 - El asistente combina juegos pendientes o en curso con juegos del catálogo local que aún no
-  tiene, hasta cinco recomendaciones. Con `GEMINI_API_KEY` en el backend, Gemini tiene
-  en cuenta tiempo, plataforma y ánimo; sin clave o si el servicio falla, se muestran
-  recomendaciones locales y un aviso. El catálogo no contiene todos los juegos de Steam.
+  tiene, hasta cinco recomendaciones. La plataforma se filtra estrictamente y el ánimo
+  se contrasta con los géneros y etiquetas guardados desde RAWG/Steam. Si faltan esos metadatos,
+  el asistente avisa y no muestra resultados sin verificar. Para actualizar juegos ya
+  guardados, configura RAWG en el backend y vuelve a buscarlos. Gemini es opcional; el
+  modo local aplica los mismos filtros.
 
 ### Optimizaciones que podemos abordar después
 

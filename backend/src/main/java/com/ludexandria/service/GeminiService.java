@@ -95,6 +95,10 @@ public class GeminiService {
             ObjectNode game = games.addObject();
             game.put("juegoId", candidato.juegoId());
             game.put("nombre", candidato.nombre());
+            ArrayNode platforms = game.putArray("plataformas");
+            candidato.plataformas().forEach(platforms::add);
+            ArrayNode tags = game.putArray("etiquetas");
+            candidato.etiquetas().forEach(tags::add);
             if (candidato.duracionMinutos() != null) {
                 game.put("duracionMinutos", candidato.duracionMinutos());
             }
@@ -167,7 +171,12 @@ public class GeminiService {
     }
 
     public record Candidato(Long juegoId, String nombre, Integer duracionMinutos,
-                            Double notaIgdb, boolean enBiblioteca) {
+                            Double notaIgdb, boolean enBiblioteca,
+                            List<String> plataformas, List<String> etiquetas) {
+        public Candidato(Long juegoId, String nombre, Integer duracionMinutos,
+                         Double notaIgdb, boolean enBiblioteca) {
+            this(juegoId, nombre, duracionMinutos, notaIgdb, enBiblioteca, List.of(), List.of());
+        }
     }
 
     public record Seleccion(Long juegoId, String motivo) {

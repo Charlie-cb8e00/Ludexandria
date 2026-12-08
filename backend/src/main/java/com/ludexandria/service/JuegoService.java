@@ -15,12 +15,12 @@ import java.util.Map;
 @Service
 public class JuegoService {
     private final JuegoDao juegoDao;
-    private final IgdbService igdbService;
+    private final RawgService rawgService;
     private final SteamService steamService;
 
-    public JuegoService(JuegoDao juegoDao, IgdbService igdbService, SteamService steamService) {
+    public JuegoService(JuegoDao juegoDao, RawgService rawgService, SteamService steamService) {
         this.juegoDao = juegoDao;
-        this.igdbService = igdbService;
+        this.rawgService = rawgService;
         this.steamService = steamService;
     }
 
@@ -34,9 +34,9 @@ public class JuegoService {
         long offset = (long) pagina * limit;
         List<String> advertencias = new ArrayList<>();
         if (q != null && !q.isBlank() && pagina == 0) {
-            ProviderSearchResult resultadosIgdb = igdbService.buscar(q, limit);
+            ProviderSearchResult resultadosRawg = rawgService.buscar(q, limit);
             ProviderSearchResult resultadosSteam = steamService.buscar(q, limit);
-            if (resultadosIgdb.advertencia() != null) advertencias.add(resultadosIgdb.advertencia());
+            if (resultadosRawg.advertencia() != null) advertencias.add(resultadosRawg.advertencia());
             if (resultadosSteam.advertencia() != null) advertencias.add(resultadosSteam.advertencia());
         }
         List<Juego> juegos = juegoDao.search(q, limit, offset);
@@ -44,7 +44,7 @@ public class JuegoService {
     }
 
     public Map<String, Boolean> fuentes() {
-        return Map.of("steam", true, "igdb", igdbService.isConfigured());
+        return Map.of("steam", true, "rawg", rawgService.isConfigured());
     }
 
     public Juego porId(Long id) {
@@ -52,7 +52,7 @@ public class JuegoService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Juego no encontrado"));
     }
 
-    /** Seed de prueba mientras no haya IGDB */
+    /** Seed de prueba para desarrollo local. */
     public Juego crearDemo(String nombre) {
         Juego j = new Juego();
         j.setNombre(nombre);

@@ -16,7 +16,7 @@ vi.mock("../components/GameCard", () => ({
 describe("Search", () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        api.get.mockResolvedValueOnce({ data: { steam: true, igdb: false } });
+        api.get.mockResolvedValueOnce({ data: { steam: true, rawg: false } });
     });
 
     it("carga y concatena los resultados paginados", async () => {

@@ -21,6 +21,20 @@ CREATE TABLE IF NOT EXISTS juego (
   ultima_actualizacion TIMESTAMP NULL
 );
 
+CREATE TABLE IF NOT EXISTS juego_plataforma (
+  id_juego BIGINT NOT NULL,
+  nombre VARCHAR(120) NOT NULL,
+  PRIMARY KEY (id_juego, nombre),
+  CONSTRAINT fk_juego_plataforma_juego FOREIGN KEY (id_juego) REFERENCES juego(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS juego_etiqueta (
+  id_juego BIGINT NOT NULL,
+  nombre VARCHAR(120) NOT NULL,
+  PRIMARY KEY (id_juego, nombre),
+  CONSTRAINT fk_juego_etiqueta_juego FOREIGN KEY (id_juego) REFERENCES juego(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS biblioteca (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   id_usuario BIGINT NOT NULL,

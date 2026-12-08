@@ -10,6 +10,7 @@ import java.sql.Date;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -44,10 +45,12 @@ public class JuegoDao {
 
     public List<Juego> search(String texto, int limit, long offset) {
         String q = "%" + (texto == null ? "" : texto.trim()) + "%";
-        return jdbc.query(
+        List<Juego> juegos = jdbc.query(
             "SELECT * FROM juego WHERE LOWER(nombre) LIKE LOWER(?) ORDER BY nombre, id LIMIT ? OFFSET ?",
             mapper, q, limit, offset
         );
+        cargarMetadatos(juegos);
+        return juegos;
     }
 
     public long countSearch(String texto) {
@@ -58,7 +61,7 @@ public class JuegoDao {
     }
 
     public List<Juego> findNotInLibrary(Long idUsuario, int limit) {
-        return jdbc.query(
+        List<Juego> juegos = jdbc.query(
                 """
                 SELECT j.* FROM juego j
                 WHERE NOT EXISTS (
@@ -71,10 +74,13 @@ public class JuegoDao {
                 """,
                 mapper, idUsuario, limit
         );
+        cargarMetadatos(juegos);
+        return juegos;
     }
 
     public Optional<Juego> findById(Long id) {
-        var list = jdbc.query("SELECT * FROM juego WHERE id = ?", mapper, id);
+        List<Juego> list = jdbc.query("SELECT * FROM juego WHERE id = ?", mapper, id);
+        cargarMetadatos(list);
         return list.stream().findFirst();
     }
 
@@ -90,7 +96,9 @@ public class JuegoDao {
         Object[] nombresNormalizados = nombres.stream()
                 .map(nombre -> nombre.toLowerCase(Locale.ROOT))
                 .toArray();
-        return jdbc.query(sql, mapper, nombresNormalizados);
+        List<Juego> juegos = jdbc.query(sql, mapper, nombresNormalizados);
+        cargarMetadatos(juegos);
+        return juegos;
     }
 
     public Optional<Juego> findByIgdbId(Long igdbId) {
@@ -98,6 +106,7 @@ public class JuegoDao {
         return list.stream().findFirst();
     }
 
+    @Transactional
     public List<Juego> insertAll(List<Juego> juegos) {
         if (juegos.isEmpty()) return List.of();
         // Inserta todos los títulos en una sola consulta para reducir viajes a MySQL.
@@ -117,7 +126,15 @@ public class JuegoDao {
                     ? null : Timestamp.from(juego.getUltimaActualizacion()));
         }
         jdbc.update(sql, parameters.toArray());
-        return findByNombres(juegos.stream().map(Juego::getNombre).toList());
+        List<Juego> insertados = findByNombres(juegos.stream().map(Juego::getNombre).toList());
+        Map<String, Juego> porNombre = new LinkedHashMap<>();
+        insertados.forEach(juego -> porNombre.putIfAbsent(normalizar(juego.getNombre()), juego));
+        for (Juego juego : juegos) {
+            Juego insertado = porNombre.get(normalizar(juego.getNombre()));
+            if (insertado != null) guardarMetadatos(insertado.getId(), juego);
+        }
+        cargarMetadatos(insertados);
+        return insertados;
     }
 
     public void updatePortadas(Map<Long, String> portadasPorJuego) {
@@ -128,6 +145,7 @@ public class JuegoDao {
         jdbc.batchUpdate("UPDATE juego SET url_portada=? WHERE id=?", parameters);
     }
 
+    @Transactional
     public Juego insert(Juego j) {
         jdbc.update(
             "INSERT INTO juego (igdb_id, nombre, resumen, fecha_salida, nota_igdb, duracion_minutos, url_portada, ultima_actualizacion) VALUES (?,?,?,?,?,?,?,?)",
@@ -137,6 +155,7 @@ public class JuegoDao {
         );
         Long id = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
         j.setId(id);
+        guardarMetadatos(id, j);
         return j;
     }
 
@@ -172,7 +191,55 @@ public class JuegoDao {
         }
         juego.setUltimaActualizacion(incoming.getUltimaActualizacion());
         update(juego);
+        guardarMetadatos(juego.getId(), incoming);
         return juego;
+    }
+
+    public void cargarMetadatos(List<Juego> juegos) {
+        if (juegos.isEmpty()) return;
+        List<Long> ids = juegos.stream().map(Juego::getId).filter(java.util.Objects::nonNull).toList();
+        if (ids.isEmpty()) return;
+        String placeholders = String.join(",", Collections.nCopies(ids.size(), "?"));
+        Map<Long, List<String>> plataformas = new LinkedHashMap<>();
+        Map<Long, List<String>> etiquetas = new LinkedHashMap<>();
+        jdbc.query("SELECT id_juego, nombre FROM juego_plataforma WHERE id_juego IN (" + placeholders + ")",
+                rs -> {
+                    plataformas.computeIfAbsent(rs.getLong("id_juego"), ignored -> new ArrayList<>())
+                            .add(rs.getString("nombre"));
+                }, ids.toArray());
+        jdbc.query("SELECT id_juego, nombre FROM juego_etiqueta WHERE id_juego IN (" + placeholders + ")",
+                rs -> {
+                    etiquetas.computeIfAbsent(rs.getLong("id_juego"), ignored -> new ArrayList<>())
+                            .add(rs.getString("nombre"));
+                }, ids.toArray());
+        for (Juego juego : juegos) {
+            juego.setPlataformas(plataformas.getOrDefault(juego.getId(), List.of()));
+            juego.setEtiquetas(etiquetas.getOrDefault(juego.getId(), List.of()));
+        }
+    }
+
+    private void guardarMetadatos(Long idJuego, Juego incoming) {
+        if (idJuego == null) return;
+        if (!incoming.getPlataformas().isEmpty()) {
+            jdbc.update("DELETE FROM juego_plataforma WHERE id_juego = ?", idJuego);
+            List<Object[]> plataformas = incoming.getPlataformas().stream()
+                    .distinct()
+                    .map(nombre -> new Object[]{idJuego, nombre})
+                    .toList();
+            jdbc.batchUpdate("INSERT INTO juego_plataforma (id_juego, nombre) VALUES (?,?)", plataformas);
+        }
+        if (!incoming.getEtiquetas().isEmpty()) {
+            jdbc.update("DELETE FROM juego_etiqueta WHERE id_juego = ?", idJuego);
+            List<Object[]> etiquetas = incoming.getEtiquetas().stream()
+                    .distinct()
+                    .map(nombre -> new Object[]{idJuego, nombre})
+                    .toList();
+            jdbc.batchUpdate("INSERT INTO juego_etiqueta (id_juego, nombre) VALUES (?,?)", etiquetas);
+        }
+    }
+
+    private String normalizar(String nombre) {
+        return nombre == null ? "" : nombre.toLowerCase(Locale.ROOT);
     }
 
     public void update(Juego j) {

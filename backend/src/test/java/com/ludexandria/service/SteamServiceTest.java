@@ -34,7 +34,12 @@ class SteamServiceTest {
                 {"items":[{"type":"app","id":220,"name":"Half-Life 2"}]}
                 """);
         JsonNode detalles = objectMapper.readTree("""
-                {"220":{"success":true,"data":{"name":"Half-Life 2"}}}
+                {"220":{"success":true,"data":{
+                  "name":"Half-Life 2",
+                  "platforms":{"windows":true,"mac":false,"linux":true},
+                  "genres":[{"id":"1","description":"Action"}],
+                  "categories":[{"id":2,"description":"Single-player"}]
+                }}}
                 """);
         doReturn(resultados, detalles).when(restTemplate)
                 .getForObject(any(URI.class), eq(JsonNode.class));
@@ -46,6 +51,9 @@ class SteamServiceTest {
 
         assertEquals(1, response.juegos().size());
         assertEquals("Half-Life 2", response.juegos().get(0).getNombre());
+        assertEquals(List.of("PC (Microsoft Windows)", "PC (Linux)"),
+                response.juegos().get(0).getPlataformas());
+        assertEquals(List.of("Action", "Single-player"), response.juegos().get(0).getEtiquetas());
         verify(juegoDao).saveOrUpdate(argThat(juego -> "Half-Life 2".equals(juego.getNombre())));
     }
 

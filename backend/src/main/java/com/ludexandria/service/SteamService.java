@@ -102,6 +102,8 @@ public class SteamService {
             if (juego.getNombre().isBlank()) continue;
             juego.setResumen(texto(detalle, "short_description", null));
             juego.setFechaSalida(parsearFecha(textoAnidado(detalle, "release_date", "date")));
+            juego.setPlataformas(plataformasSteam(detalle));
+            juego.setEtiquetas(etiquetasSteam(detalle));
             setUrlPortada(juego,
                     texto(detalle, "capsule_imagev5", null),
                     texto(detalle, "capsule_image", null),
@@ -156,6 +158,30 @@ public class SteamService {
                 return;
             }
         }
+    }
+
+    private List<String> plataformasSteam(JsonNode detalle) {
+        JsonNode platforms = detalle == null ? null : detalle.path("platforms");
+        if (platforms == null || !platforms.isObject()) return List.of();
+        List<String> result = new ArrayList<>();
+        if (platforms.path("windows").asBoolean(false)) result.add("PC (Microsoft Windows)");
+        if (platforms.path("mac").asBoolean(false)) result.add("PC (Mac)");
+        if (platforms.path("linux").asBoolean(false)) result.add("PC (Linux)");
+        return result;
+    }
+
+    private List<String> etiquetasSteam(JsonNode detalle) {
+        if (detalle == null) return List.of();
+        List<String> result = new ArrayList<>();
+        for (String field : List.of("genres", "categories")) {
+            JsonNode items = detalle.path(field);
+            if (!items.isArray()) continue;
+            for (JsonNode item : items) {
+                String name = item.path("description").asText("").trim();
+                if (!name.isBlank()) result.add(name);
+            }
+        }
+        return result.stream().distinct().toList();
     }
 
     private LocalDate parsearFecha(String raw) {

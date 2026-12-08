@@ -141,6 +141,10 @@ export default function Assistant() {
                 Combina juegos pendientes de tu biblioteca con títulos del catálogo que todavía no tienes.
                 Usa Gemini si está configurado; si no, te muestra recomendaciones locales.
             </p>
+            <p>
+                La plataforma y el ánimo se comprueban con metadatos del catálogo. Si faltan,
+                se mostrará un aviso en vez de recomendar juegos sin verificar.
+            </p>
             <form onSubmit={recomendar} style={{ display: "grid", gap: 8, maxWidth: 400 }} aria-busy={loading}>
                 <label htmlFor="recommendation-time">
                     Tiempo disponible (min)

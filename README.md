@@ -36,7 +36,7 @@ Necesitas Java 25 LTS o más reciente, Maven, Node.js con npm y MySQL 8.
 
 El backend escucha en <http://localhost:8081>. Para configurar contraseñas y
 fuentes externas, consulta [la guía del backend](./backend/README.md).
-Las claves opcionales de Gemini e IGDB se configuran únicamente como variables de
+Las claves opcionales de Gemini y RAWG se configuran únicamente como variables de
 entorno del backend.
 En «Buscar juegos» puedes buscar por una parte del nombre y añadir los resultados
 de Steam a tu biblioteca. En «Mi biblioteca», usa «Exportar biblioteca a CSV» para
@@ -75,8 +75,8 @@ Cada parte tiene una guía propia: [frontend](./frontend/README.md) y
 ## Catálogos externos
 
 - **Steam:** búsquedas y portadas; no requiere una clave, pero sí conexión a Internet.
-- **IGDB:** opcional. Para usarlo, configura las credenciales de Twitch que explica
-  la guía del backend.
+- **RAWG:** opcional. Para usarlo, configura `RAWG_API_KEY` como explica la guía del
+  backend. No requiere una cuenta de Twitch.
 - **Wikipedia:** aporta información e imágenes adicionales a algunas fichas.
 - **Gemini:** opcional; configura `GEMINI_API_KEY` sólo en el backend para ordenar
   recomendaciones por tiempo, plataforma y ánimo. Sin clave, se usa el recomendador local.

@@ -66,11 +66,18 @@ class RecomendacionServiceTest {
         ConsumoIaDao consumoIaDao = mock(ConsumoIaDao.class);
         Juego pendiente = juego(1L, "Hades");
         Juego recomendado = juego(5L, "Hollow Knight");
-        when(bibliotecaDao.findByUsuario(7L, null)).thenReturn(List.of(item(1L, "Hades")));
+        pendiente.setPlataformas(List.of("PC (Microsoft Windows)"));
+        pendiente.setEtiquetas(List.of("Puzzle", "Casual"));
+        recomendado.setPlataformas(List.of("PC (Microsoft Windows)"));
+        recomendado.setEtiquetas(List.of("Puzzle", "Casual"));
+        BibliotecaItem bibliotecaPendiente = item(1L, "Hades");
+        bibliotecaPendiente.setJuego(pendiente);
+        when(bibliotecaDao.findByUsuario(7L, null)).thenReturn(List.of(bibliotecaPendiente));
         when(juegoDao.findNotInLibrary(7L, 100)).thenReturn(List.of(recomendado));
         when(geminiService.isConfigured()).thenReturn(true);
         when(consumoIaDao.bloquearYConsultarTokensHoy(7L)).thenReturn(0);
-        when(geminiService.recomendar(anyList(), eq(60), eq("PC"), eq("relajado")))
+        when(geminiService.recomendar(
+                anyList(), eq(60), eq("PC"), eq("Relajado y acogedor")))
                 .thenReturn(new GeminiService.Resultado(
                         List.of(new GeminiService.Seleccion(1L, "Explora a tu ritmo.")),
                         "{\"plataforma\":\"PC\"}", "[{\"juegoId\":1}]", 34));
@@ -80,7 +87,7 @@ class RecomendacionServiceTest {
                 bibliotecaDao, juegoDao, bibliotecaService, geminiService, consumoIaDao, 20_000);
         RecomendacionRequest request = new RecomendacionRequest();
         request.setPlataforma("PC");
-        request.setAnimo("relajado");
+        request.setAnimo("Relajado y acogedor");
 
         RecomendacionResponse response = service.recomendar(7L, request);
 
@@ -94,7 +101,61 @@ class RecomendacionServiceTest {
                         candidates.size() == 2
                                 && candidates.stream().anyMatch(GeminiService.Candidato::enBiblioteca)
                                 && candidates.stream().anyMatch(candidato -> !candidato.enBiblioteca())),
-                eq(60), eq("PC"), eq("relajado"));
+                eq(60), eq("PC"), eq("Relajado y acogedor"));
+    }
+
+    @Test
+    void aplicaPlataformaYAnimoComoFiltrosEnModoLocal() {
+        BibliotecaDao bibliotecaDao = mock(BibliotecaDao.class);
+        JuegoDao juegoDao = mock(JuegoDao.class);
+        BibliotecaService bibliotecaService = mock(BibliotecaService.class);
+        GeminiService geminiService = mock(GeminiService.class);
+        ConsumoIaDao consumoIaDao = mock(ConsumoIaDao.class);
+        Juego compatible = juego(1L, "Juego compatible");
+        compatible.setPlataformas(List.of("PlayStation 3"));
+        compatible.setEtiquetas(List.of("Party"));
+        Juego otraPlataforma = juego(2L, "Otra plataforma");
+        otraPlataforma.setPlataformas(List.of("PC (Microsoft Windows)"));
+        otraPlataforma.setEtiquetas(List.of("Party"));
+        Juego otroAnimo = juego(3L, "Otro ánimo");
+        otroAnimo.setPlataformas(List.of("PlayStation 3"));
+        otroAnimo.setEtiquetas(List.of("Horror"));
+        when(bibliotecaDao.findByUsuario(7L, null)).thenReturn(List.of());
+        when(juegoDao.findNotInLibrary(7L, 100))
+                .thenReturn(List.of(compatible, otraPlataforma, otroAnimo));
+        RecomendacionService service = new RecomendacionService(
+                bibliotecaDao, juegoDao, bibliotecaService, geminiService, consumoIaDao, 20_000);
+        RecomendacionRequest request = new RecomendacionRequest();
+        request.setPlataforma("PlayStation 3");
+        request.setAnimo("Caótico y divertido");
+
+        RecomendacionResponse response = service.recomendar(7L, request);
+
+        assertEquals(List.of(1L), response.recomendaciones().stream()
+                .map(item -> ((Juego) item.get("juego")).getId()).toList());
+        assertEquals("local", response.fuente());
+    }
+
+    @Test
+    void noRecomiendaCandidatosSinMetadatosCuandoSeSolicitaUnaPlataforma() {
+        BibliotecaDao bibliotecaDao = mock(BibliotecaDao.class);
+        JuegoDao juegoDao = mock(JuegoDao.class);
+        BibliotecaService bibliotecaService = mock(BibliotecaService.class);
+        GeminiService geminiService = mock(GeminiService.class);
+        ConsumoIaDao consumoIaDao = mock(ConsumoIaDao.class);
+        when(bibliotecaDao.findByUsuario(7L, null)).thenReturn(List.of());
+        when(juegoDao.findNotInLibrary(7L, 100)).thenReturn(List.of(juego(1L, "Sin plataforma")));
+        RecomendacionService service = new RecomendacionService(
+                bibliotecaDao, juegoDao, bibliotecaService, geminiService, consumoIaDao, 20_000);
+        RecomendacionRequest request = new RecomendacionRequest();
+        request.setPlataforma("PlayStation 3");
+
+        RecomendacionResponse response = service.recomendar(7L, request);
+
+        assertEquals(List.of(), response.recomendaciones());
+        assertEquals("Faltan metadatos de plataforma o género para comprobar esos filtros. "
+                + "Configura RAWG_API_KEY y vuelve a buscar esos juegos.", response.advertencia());
+        verify(geminiService, never()).recomendar(anyList(), anyInt(), any(), any());
     }
 
     @Test
