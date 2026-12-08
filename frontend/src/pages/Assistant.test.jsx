@@ -36,8 +36,28 @@ describe("Assistant", () => {
             screen.getByText("Razón para escoger"),
         );
         expect(screen.getByText("Aún no lo tienes").closest(".game-card")).toBeNull();
-        expect(screen.getByRole("status")).toHaveTextContent(
+        expect(screen.getAllByRole("status")[0]).toHaveTextContent(
             "Gemini no está configurado; se muestran recomendaciones locales.",
         );
+        expect(screen.getByText("Fuente: modo local")).toBeInTheDocument();
+    });
+
+    it("distingue recomendaciones que ya están en la biblioteca", async () => {
+        api.post.mockResolvedValue({
+            data: {
+                recomendaciones: [{
+                    juego: { id: 2, nombre: "Hades" },
+                    motivo: "Lo tienes en curso.",
+                    enBiblioteca: true,
+                }],
+                fuente: "gemini",
+            },
+        });
+        render(<MemoryRouter><Assistant /></MemoryRouter>);
+
+        fireEvent.click(screen.getByRole("button", { name: "Recomiéndame" }));
+
+        expect(await screen.findByText("De tu biblioteca")).toBeInTheDocument();
+        expect(screen.getByText("Fuente: Gemini")).toBeInTheDocument();
     });
 });

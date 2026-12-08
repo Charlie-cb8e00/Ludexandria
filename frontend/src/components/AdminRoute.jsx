@@ -1,9 +1,10 @@
 import { Navigate } from "react-router-dom";
-import { hasAdminRole } from "../auth";
+import { useAuth } from "../context/useAuth";
 
 export default function AdminRoute({ children }) {
-    if (!localStorage.getItem("token")) {
+    const { token, user } = useAuth();
+    if (!token) {
         return <Navigate to="/login" replace />;
     }
-    return hasAdminRole() ? children : <Navigate to="/" replace />;
+    return user?.rol === "ADMIN" ? children : <Navigate to="/" replace />;
 }

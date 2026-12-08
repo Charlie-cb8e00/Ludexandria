@@ -65,7 +65,7 @@ Wikipedia para completar la información. No se descargan catálogos completos.
   backend. Las portadas remotas dependen de que Steam o IGDB estén accesibles desde
   la red del usuario; si falta una portada o falla al cargar, se muestra
   `public/cover-placeholder.svg`.
-- El asistente combina pendientes con juegos del catálogo local que el usuario aún no
+- El asistente combina juegos pendientes o en curso con juegos del catálogo local que aún no
   tiene, hasta cinco recomendaciones. Con `GEMINI_API_KEY` en el backend, Gemini tiene
   en cuenta tiempo, plataforma y ánimo; sin clave o si el servicio falla, se muestran
   recomendaciones locales y un aviso. El catálogo no contiene todos los juegos de Steam.

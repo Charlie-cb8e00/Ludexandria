@@ -5,5 +5,6 @@ import java.util.Map;
 
 public record RecomendacionResponse(
         List<Map<String, Object>> recomendaciones,
-        String advertencia) {
+        String advertencia,
+        String fuente) {
 }

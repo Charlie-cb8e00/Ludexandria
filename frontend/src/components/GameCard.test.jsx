@@ -54,4 +54,19 @@ describe("GameCard", () => {
         expect(card).toContainElement(screen.getByText("Razón para escoger"));
         expect(card).toContainElement(reason);
     });
+
+    it("renderiza los controles proporcionados dentro de la tarjeta y fuera del enlace", () => {
+        render(
+            <MemoryRouter>
+                <GameCard juego={{ id: 4, nombre: "Juego editable" }}>
+                    <button type="button">Editar</button>
+                </GameCard>
+            </MemoryRouter>,
+        );
+
+        const card = screen.getByRole("button", { name: "Editar" }).closest(".game-card");
+        expect(card).toContainElement(screen.getByRole("button", { name: "Editar" }));
+        expect(screen.getByRole("link", { name: /Juego editable/ }))
+            .not.toContainElement(screen.getByRole("button", { name: "Editar" }));
+    });
 });

@@ -1,18 +1,10 @@
-function cargarPerfil() {
-    const storedProfile = localStorage.getItem("user");
-    if (!storedProfile) return null;
-
-    try {
-        const profile = JSON.parse(storedProfile);
-        if (typeof profile.email !== "string" || typeof profile.nombre !== "string") return null;
-        return profile;
-    } catch {
-        return null;
-    }
-}
+import { useAuth } from "../context/useAuth";
 
 export default function Profile() {
-    const profile = cargarPerfil();
+    const { user } = useAuth();
+    const profile = user && typeof user.email === "string" && typeof user.nombre === "string"
+        ? user
+        : null;
 
     return (
         <section aria-labelledby="profile-title">

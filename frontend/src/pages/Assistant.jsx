@@ -8,6 +8,7 @@ export default function Assistant() {
     const [animo, setAnimo] = useState("");
     const [resultados, setResultados] = useState([]);
     const [aviso, setAviso] = useState("");
+    const [fuente, setFuente] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
@@ -16,10 +17,13 @@ export default function Assistant() {
         setLoading(true);
         setError("");
         setAviso("");
+        setFuente("");
+        setResultados([]);
         try {
             const { data } = await api.post("/recomendaciones", { tiempo, plataforma, animo });
-            setResultados(data.recomendaciones);
+            setResultados(data.recomendaciones || []);
             setAviso(data.advertencia || "");
+            setFuente(data.fuente || (data.advertencia ? "local" : "gemini"));
         } catch (requestError) {
             setError(getApiErrorMessage(requestError, "No se pudieron cargar las recomendaciones."));
         } finally {
@@ -74,6 +78,11 @@ export default function Assistant() {
 
             {error && <p className="alert alert--error" role="alert" aria-live="assertive">{error}</p>}
             {aviso && <p role="status" aria-live="polite">{aviso}</p>}
+            {fuente && (
+                <p role="status" aria-live="polite">
+                    Fuente: {fuente === "gemini" ? "Gemini" : "modo local"}
+                </p>
+            )}
 
             <div
                 style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 16 }}
@@ -84,7 +93,7 @@ export default function Assistant() {
                     <div key={r.juego.id}>
                         <GameCard juego={r.juego} motivo={r.motivo} />
                         <p style={{ fontSize: 13, maxWidth: 180 }}>
-                            <strong>{r.enBiblioteca ? "De tus pendientes" : "Aún no lo tienes"}</strong>
+                            <strong>{r.enBiblioteca ? "De tu biblioteca" : "Aún no lo tienes"}</strong>
                         </p>
                     </div>
                 ))}

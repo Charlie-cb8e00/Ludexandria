@@ -29,7 +29,7 @@ class RecomendacionServiceTest {
         BibliotecaService bibliotecaService = mock(BibliotecaService.class);
         GeminiService geminiService = mock(GeminiService.class);
         ConsumoIaDao consumoIaDao = mock(ConsumoIaDao.class);
-        when(bibliotecaDao.findByUsuario(7L, "pendiente")).thenReturn(List.of(
+        when(bibliotecaDao.findByUsuario(7L, null)).thenReturn(List.of(
                 item(1L, "Hades"),
                 item(2L, "Celeste"),
                 item(3L, "Dead Cells")
@@ -66,7 +66,7 @@ class RecomendacionServiceTest {
         ConsumoIaDao consumoIaDao = mock(ConsumoIaDao.class);
         Juego pendiente = juego(1L, "Hades");
         Juego recomendado = juego(5L, "Hollow Knight");
-        when(bibliotecaDao.findByUsuario(7L, "pendiente")).thenReturn(List.of(item(1L, "Hades")));
+        when(bibliotecaDao.findByUsuario(7L, null)).thenReturn(List.of(item(1L, "Hades")));
         when(juegoDao.findNotInLibrary(7L, 100)).thenReturn(List.of(recomendado));
         when(geminiService.isConfigured()).thenReturn(true);
         when(consumoIaDao.bloquearYConsultarTokensHoy(7L)).thenReturn(0);
@@ -104,7 +104,7 @@ class RecomendacionServiceTest {
         BibliotecaService bibliotecaService = mock(BibliotecaService.class);
         GeminiService geminiService = mock(GeminiService.class);
         ConsumoIaDao consumoIaDao = mock(ConsumoIaDao.class);
-        when(bibliotecaDao.findByUsuario(7L, "pendiente")).thenReturn(List.of());
+        when(bibliotecaDao.findByUsuario(7L, null)).thenReturn(List.of());
         when(juegoDao.findNotInLibrary(7L, 100)).thenReturn(List.of(juego(5L, "Hollow Knight")));
         when(geminiService.isConfigured()).thenReturn(true);
         when(consumoIaDao.bloquearYConsultarTokensHoy(7L)).thenReturn(20_000);
@@ -118,10 +118,61 @@ class RecomendacionServiceTest {
         verify(geminiService, never()).recomendar(anyList(), anyInt(), any(), any());
     }
 
+    @Test
+    void usaFallbackLocalSiGeminiDevuelveUnIdAjenoAlCatalogoPermitido() {
+        BibliotecaDao bibliotecaDao = mock(BibliotecaDao.class);
+        JuegoDao juegoDao = mock(JuegoDao.class);
+        BibliotecaService bibliotecaService = mock(BibliotecaService.class);
+        GeminiService geminiService = mock(GeminiService.class);
+        ConsumoIaDao consumoIaDao = mock(ConsumoIaDao.class);
+        when(bibliotecaDao.findByUsuario(7L, null)).thenReturn(List.of(item(1L, "Hades")));
+        when(juegoDao.findNotInLibrary(7L, 100)).thenReturn(List.of(juego(2L, "Celeste")));
+        when(geminiService.isConfigured()).thenReturn(true);
+        when(consumoIaDao.bloquearYConsultarTokensHoy(7L)).thenReturn(0);
+        when(geminiService.recomendar(anyList(), anyInt(), any(), any()))
+                .thenReturn(new GeminiService.Resultado(
+                        List.of(new GeminiService.Seleccion(999L, "No válido")),
+                        "request", "response", 10));
+        RecomendacionService service = new RecomendacionService(
+                bibliotecaDao, juegoDao, bibliotecaService, geminiService, consumoIaDao, 20_000);
+
+        RecomendacionResponse response = service.recomendar(7L, new RecomendacionRequest());
+
+        assertEquals("local", response.fuente());
+        assertEquals(List.of(1L, 2L), response.recomendaciones().stream()
+                .map(item -> ((Juego) item.get("juego")).getId()).toList());
+    }
+
+    @Test
+    void incluyeJuegosJugandoYPriorizaLaNotaPersonalEnElFallbackLocal() {
+        BibliotecaDao bibliotecaDao = mock(BibliotecaDao.class);
+        JuegoDao juegoDao = mock(JuegoDao.class);
+        BibliotecaService bibliotecaService = mock(BibliotecaService.class);
+        GeminiService geminiService = mock(GeminiService.class);
+        ConsumoIaDao consumoIaDao = mock(ConsumoIaDao.class);
+        BibliotecaItem playing = item(1L, "En curso");
+        playing.setEstado("jugando");
+        playing.setNotaPersonal(8.0);
+        BibliotecaItem pending = item(2L, "Pendiente");
+        pending.setNotaPersonal(6.0);
+        when(bibliotecaDao.findByUsuario(7L, null)).thenReturn(List.of(pending, playing));
+        when(juegoDao.findNotInLibrary(7L, 100)).thenReturn(List.of());
+        RecomendacionService service = new RecomendacionService(
+                bibliotecaDao, juegoDao, bibliotecaService, geminiService, consumoIaDao, 20_000);
+
+        RecomendacionResponse response = service.recomendar(7L, new RecomendacionRequest());
+
+        assertEquals(2, response.recomendaciones().size());
+        assertEquals("En curso",
+                ((Juego) response.recomendaciones().get(0).get("juego")).getNombre());
+        assertEquals("local", response.fuente());
+    }
+
     private BibliotecaItem item(Long idJuego, String nombre) {
         BibliotecaItem item = new BibliotecaItem();
         item.setIdJuego(idJuego);
         item.setJuego(juego(idJuego, nombre));
+        item.setEstado("pendiente");
         return item;
     }
 
