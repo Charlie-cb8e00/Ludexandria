@@ -5,12 +5,12 @@ import api from "../api/client";
 import Library from "./Library";
 
 vi.mock("../api/client", () => ({
-    default: { get: vi.fn(), post: vi.fn() },
+    default: { get: vi.fn(), post: vi.fn(), put: vi.fn() },
     getApiErrorMessage: (_error, fallback) => fallback,
 }));
 
 vi.mock("../components/GameCard", () => ({
-    default: ({ juego }) => <article>{juego.nombre}</article>,
+    default: ({ juego, children }) => <article>{juego.nombre}{children}</article>,
 }));
 
 afterEach(() => {
@@ -73,5 +73,37 @@ describe("Library", () => {
         ));
         expect(createObjectURL).toHaveBeenCalledWith(csvBlob);
         expect(revokeObjectURL).toHaveBeenCalledWith("blob:export");
+    });
+
+    it("actualiza estado, nota y horas con el endpoint PUT existente", async () => {
+        const entrada = {
+            id: 8,
+            idJuego: 42,
+            estado: "pendiente",
+            notaPersonal: null,
+            horasJugadas: 0,
+            juego: { id: 42, nombre: "Hades" },
+        };
+        api.get.mockResolvedValueOnce({
+            data: { content: [entrada], page: 0, hasNext: false },
+        });
+        api.put.mockResolvedValueOnce({
+            data: { ...entrada, estado: "jugando", notaPersonal: 9, horasJugadas: 2.5 },
+        });
+        render(<MemoryRouter><Library /></MemoryRouter>);
+
+        await screen.findByText("Hades");
+        fireEvent.change(screen.getByLabelText("Estado"), { target: { value: "jugando" } });
+        fireEvent.change(screen.getByLabelText("Nota (0–10)"), { target: { value: "9" } });
+        fireEvent.change(screen.getByLabelText("Horas jugadas"), { target: { value: "2.5" } });
+        fireEvent.submit(screen.getByRole("button", { name: "Guardar cambios" }).closest("form"));
+
+        await waitFor(() => expect(api.put).toHaveBeenCalledWith("/biblioteca/8", {
+            idJuego: 42,
+            estado: "jugando",
+            notaPersonal: 9,
+            horasJugadas: 2.5,
+        }));
+        expect(await screen.findByRole("status")).toHaveTextContent("Se actualizaron los datos de Hades.");
     });
 });

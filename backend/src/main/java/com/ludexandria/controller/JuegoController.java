@@ -43,9 +43,4 @@ public class JuegoController {
         return juegoService.porId(id);
     }
 
-    /** Solo para pruebas locales sin IGDB */
-    @PostMapping("/demo")
-    public Juego crearDemo(@RequestBody Map<String, String> body) {
-        return juegoService.crearDemo(body.getOrDefault("nombre", "Juego demo"));
-    }
 }

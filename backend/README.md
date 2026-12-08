@@ -31,23 +31,34 @@ Por defecto, MySQL usa `localhost` y el usuario `root`. La app crea la base `lud
 y las tablas que falten; no borra los datos existentes. La contraseña de MySQL y el
 secreto JWT son obligatorios y deben cargarse en variables de entorno.
 
-En un servidor real, configura estos valores como variables de entorno:
+En desarrollo local, las variables de referencia están en [`.env.example`](./.env.example);
+Spring Boot no carga `.env` automáticamente. En un servidor, activa el perfil `prod`
+(`SPRING_PROFILES_ACTIVE=prod`): `DATABASE_URL`, `DATABASE_USERNAME`,
+`DATABASE_PASSWORD`, `JWT_SECRET` y `CORS_ALLOWED_ORIGINS` son obligatorios y el
+arranque falla si falta alguno. No uses los valores locales de `application.properties`
+en producción. Las variables principales son:
 
 | Variable | Qué cambia |
 |---|---|
 | `DATABASE_URL` | Dirección de MySQL |
 | `DATABASE_USERNAME` | Usuario de MySQL; por defecto, `root` |
-| `DATABASE_PASSWORD` | Contraseña de MySQL; obligatoria, sin valor predeterminado |
-| `JWT_SECRET` | Clave privada para las sesiones; obligatoria, 32 caracteres o más |
+| `DATABASE_PASSWORD` | Contraseña de MySQL; obligatoria en perfil `prod` |
+| `JWT_SECRET` | Clave privada para sesiones; obligatoria en todos los perfiles, 32 caracteres o más |
 | `CORS_ALLOWED_ORIGINS` | Dirección del frontend permitida |
 | `SERVER_PORT` | Puerto de la API; por defecto, `8081` |
 | `JWT_EXPIRATION_MS` | Duración de sesión en milisegundos; por defecto, 24 horas |
 | `GEMINI_API_KEY` | Clave de Gemini; opcional, necesaria para recomendaciones con IA |
-| `GEMINI_MODEL` | Modelo de Gemini; por defecto, `gemini-3.8-flash` |
+| `GEMINI_MODEL` | Modelo de Gemini; por defecto, `gemini-4-neon` |
 | `GEMINI_DAILY_TOKEN_LIMIT` | Límite diario por usuario; por defecto, 20 000 tokens |
+| `IGDB_CLIENT_ID` | Identificador opcional de la aplicación de Twitch para IGDB |
+| `IGDB_CLIENT_SECRET` | Secreto opcional de la aplicación de Twitch para IGDB |
 
 No guardes estas variables en el repositorio ni reutilices valores de desarrollo en
 producción.
+
+El identificador predeterminado `gemini-4-neon` está documentado en el [catálogo oficial
+de modelos Gemini](https://ai.google.dev/gemini-api/docs/models). El endpoint demo
+`POST /api/juegos/demo` sólo se registra con el perfil `dev`.
 
 ## Fuentes de juegos
 
@@ -62,10 +73,11 @@ producción.
   se continúa con los resultados locales.
 - No se descargan catálogos completos.
 
-Las recomendaciones actuales combinan juegos pendientes del usuario con títulos del
-catálogo que aún no tiene. Si `GEMINI_API_KEY` está configurada, Gemini los ordena según
-tiempo, plataforma y ánimo. Sin clave o si Gemini falla, el backend conserva las
-recomendaciones locales y muestra un aviso. No se envían datos personales del usuario.
+Las recomendaciones actuales combinan juegos pendientes o en curso del usuario con
+títulos del catálogo que aún no tiene. Si `GEMINI_API_KEY` está configurada, Gemini los
+ordena según tiempo, plataforma y ánimo. Sin clave o si Gemini falla, el fallback local
+prioriza estado, duración disponible, notas y ánimo, y muestra un aviso. No se envían
+datos personales del usuario.
 El catálogo popular local y las búsquedas guardadas no contienen todos los juegos de Steam.
 
 La clave sólo se lee en el backend y debe configurarse antes de ejecutar

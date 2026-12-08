@@ -2,17 +2,16 @@ import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import profileIcon from "../assets/profile-icon.png";
 import ThemeSelector from "./ThemeSelector";
-import { hasAdminRole } from "../auth";
+import { useAuth } from "../context/useAuth";
 
 export default function Navbar() {
     const navigate = useNavigate();
-    const token = localStorage.getItem("token");
+    const { token, user, signOut } = useAuth();
     const [menuOpen, setMenuOpen] = useState(false);
-    const isAdmin = token && hasAdminRole();
+    const isAdmin = token && user?.rol === "ADMIN";
 
     function logout() {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
+        signOut();
         setMenuOpen(false);
         navigate("/login");
     }

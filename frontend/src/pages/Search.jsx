@@ -9,6 +9,7 @@ export default function Search() {
     const [searchedQuery, setSearchedQuery] = useState("");
     const [page, setPage] = useState(0);
     const [hasNext, setHasNext] = useState(false);
+    const [total, setTotal] = useState(0);
     const [sources, setSources] = useState(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
@@ -37,13 +38,15 @@ export default function Search() {
         setWarnings([]);
         setResults([]);
         setHasNext(false);
+        setTotal(0);
         setSearchedQuery(termino);
         try {
             const { data } = await api.get("/juegos/buscar", { params: { q: termino, page: 0, size: 20 } });
-            setResults(data.juegos);
-            setWarnings(data.advertencias);
+            setResults(data.juegos || []);
+            setWarnings(data.advertencias || []);
             setPage(data.page);
             setHasNext(data.hasNext);
+            setTotal(data.totalElements ?? data.juegos?.length ?? 0);
         } catch (requestError) {
             setError(getApiErrorMessage(requestError, "No se pudieron buscar juegos."));
         } finally {
@@ -98,6 +101,7 @@ export default function Search() {
 
             {error && <p role="alert">{error}</p>}
             {warnings.map((warning) => <p role="alert" key={warning}>{warning}</p>)}
+            {searchedQuery && !error && <p role="status">Resultados disponibles: {total}</p>}
             {loading && <p role="status">Consultando los catálogos…</p>}
             {!loading && !error && searchedQuery && results.length === 0 && (
                 <p role="status">No se encontraron juegos para «{searchedQuery}».</p>

@@ -7,28 +7,37 @@ juegos, añadirlos a tu biblioteca, marcar su estado y guardar una nota personal
 
 Necesitas Java 25 LTS o más reciente, Maven, Node.js con npm y MySQL 8.
 
-1. Inicia el servidor de MySQL. El usuario predeterminado es `root`; configura su
-   contraseña en `DATABASE_PASSWORD` como se explica en la guía del backend. La base
-   de datos `ludexandria` y sus tablas se crean al arrancar el backend.
-2. Abre una terminal en la carpeta `backend` y ejecuta:
+1. Inicia MySQL 8 y asegúrate de que el usuario configurado puede crear/usar la base
+   de datos `ludexandria`.
+2. Desde una terminal PowerShell, configura `DATABASE_PASSWORD` y un `JWT_SECRET`
+   privado de al menos 32 caracteres. Para producción, usa el perfil `prod` y define
+   también `DATABASE_URL`, `DATABASE_USERNAME` y `CORS_ALLOWED_ORIGINS`. Puedes
+   consultar las variables en [backend/.env.example](./backend/.env.example); Spring
+   Boot no carga ese archivo automáticamente.
+3. Abre una terminal en `backend` y ejecuta:
 
    ```powershell
+   $env:DATABASE_PASSWORD = Read-Host "Contraseña de MySQL"
+   $env:JWT_SECRET = Read-Host "JWT_SECRET (32 caracteres o más)"
    mvn spring-boot:run
    ```
 
-3. Abre otra terminal en `frontend` y ejecuta:
+   Para producción: `$env:SPRING_PROFILES_ACTIVE = "prod"` antes de arrancar.
+   Las tablas que falten se crean al iniciar el backend.
+4. Abre otra terminal en `frontend` y ejecuta:
 
    ```powershell
+   Copy-Item .env.example .env.local
    npm ci
    npm run dev
    ```
 
-4. Abre <http://localhost:5173> y crea una cuenta.
+5. Abre <http://localhost:5173> y crea una cuenta.
 
 El backend escucha en <http://localhost:8081>. Para configurar contraseñas y
 fuentes externas, consulta [la guía del backend](./backend/README.md).
-El backend requiere `DATABASE_PASSWORD` y `JWT_SECRET` en su terminal; la guía explica
-cómo configurarlos sin guardarlos en el repositorio.
+Las claves opcionales de Gemini e IGDB se configuran únicamente como variables de
+entorno del backend.
 En «Buscar juegos» puedes buscar por una parte del nombre y añadir los resultados
 de Steam a tu biblioteca. En «Mi biblioteca», usa «Exportar biblioteca a CSV» para
 descargar todos tus juegos.

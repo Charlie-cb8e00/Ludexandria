@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api, { getApiErrorMessage } from "../api/client";
+import { useAuth } from "../context/useAuth";
 
 export default function Login() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
     const navigate = useNavigate();
+    const { signIn } = useAuth();
 
     async function handleSubmit(e) {
         e.preventDefault();
@@ -17,12 +19,7 @@ export default function Login() {
                 setError("El servidor no devolvió una sesión válida.");
                 return;
             }
-            localStorage.setItem("token", data.token);
-            localStorage.setItem("user", JSON.stringify({
-                email: data.email,
-                nombre: data.nombre,
-                rol: data.rol,
-            }));
+            signIn(data);
             navigate("/");
         } catch (err) {
             setError(getApiErrorMessage(err, "No se pudo iniciar sesión."));

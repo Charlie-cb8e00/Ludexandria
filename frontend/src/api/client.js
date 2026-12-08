@@ -18,9 +18,10 @@ api.interceptors.response.use(
   (error) => {
     const url = error.config?.url || "";
     const isAuthRequest = url.startsWith("/auth/login") || url.startsWith("/auth/registro");
-    if ([401, 403].includes(error.response?.status) && !isAuthRequest && !url.startsWith("/admin")) {
+    if (error.response?.status === 401 && !isAuthRequest) {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
+      window.dispatchEvent(new Event("auth:logout"));
       window.location.assign("/login");
     }
     return Promise.reject(error);
@@ -31,8 +32,11 @@ export function getApiErrorMessage(error, fallback) {
   if (!error.response) {
     return "No se pudo conectar con el servidor. Comprueba que el backend esté en marcha.";
   }
+  if (error.response.status === 401) {
+    return "La sesión ha caducado. Inicia sesión de nuevo.";
+  }
   if (error.response.status === 403) {
-    return "La sesión no es válida. Inicia sesión de nuevo.";
+    return "No tienes permisos para realizar esta acción.";
   }
   return error.response.data?.message || fallback;
 }
