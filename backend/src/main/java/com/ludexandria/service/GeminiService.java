@@ -24,8 +24,8 @@ import java.util.Set;
 
 @Service
 public class GeminiService {
-    private static final URI INTERACTIONS_URI =
-            URI.create("https://generativelanguage.googleapis.com/v1beta/interactions");
+    private static final String GENERATE_CONTENT_URL =
+            "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent";
     private static final String SYSTEM_INSTRUCTION = """
             Eres un asistente que recomienda videojuegos en español.
             Recomienda hasta cinco juegos sólo de la lista proporcionada.
@@ -40,7 +40,7 @@ public class GeminiService {
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
     private final String apiKey;
-    private final String model;
+    private final URI generateContentUri;
 
     public GeminiService(
             RestTemplateBuilder restTemplateBuilder,
@@ -53,7 +53,7 @@ public class GeminiService {
                 .build();
         this.objectMapper = objectMapper;
         this.apiKey = apiKey;
-        this.model = model;
+        this.generateContentUri = URI.create(GENERATE_CONTENT_URL.formatted(model));
     }
 
     public boolean isConfigured() {
@@ -68,18 +68,19 @@ public class GeminiService {
 
         String input = crearEntrada(candidatos, tiempo, plataforma, animo);
         ObjectNode request = objectMapper.createObjectNode();
-        request.put("model", model);
-        request.put("system_instruction", SYSTEM_INSTRUCTION);
-        request.put("input", input);
-        request.put("store", false);
-        request.putObject("generation_config").put("max_output_tokens", 700);
+        request.putObject("systemInstruction")
+                .putArray("parts").addObject().put("text", SYSTEM_INSTRUCTION);
+        request.putArray("contents").addObject()
+                .putArray("parts").addObject().put("text", input);
+        request.putObject("generationConfig")
+                .put("responseMimeType", "application/json")
+                .put("maxOutputTokens", 700);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("x-goog-api-key", apiKey);
-        headers.set("Api-Revision", "2026-05-20");
         JsonNode response = restTemplate.postForObject(
-                INTERACTIONS_URI, new HttpEntity<>(request, headers), JsonNode.class);
+                generateContentUri, new HttpEntity<>(request, headers), JsonNode.class);
         String texto = extraerTexto(response);
         return new Resultado(leerSelecciones(texto, candidatos), input, texto, leerTokens(response));
     }
@@ -143,15 +144,12 @@ public class GeminiService {
     }
 
     private String extraerTexto(JsonNode response) {
-        response = obtenerInteraction(response);
-        if (response == null || !"completed".equals(response.path("status").asText())) {
-            throw new GeminiException("Gemini no completó la recomendación.");
-        }
-        for (JsonNode step : response.path("steps")) {
-            if (!"model_output".equals(step.path("type").asText())) continue;
-            for (JsonNode part : step.path("content")) {
-                if ("text".equals(part.path("type").asText()) && part.path("text").isTextual()) {
-                    return part.path("text").asText();
+        if (response != null) {
+            for (JsonNode candidate : response.path("candidates")) {
+                for (JsonNode part : candidate.path("content").path("parts")) {
+                    if (part.path("text").isTextual()) {
+                        return part.path("text").asText();
+                    }
                 }
             }
         }
@@ -159,17 +157,13 @@ public class GeminiService {
     }
 
     private int leerTokens(JsonNode response) {
-        JsonNode usage = obtenerInteraction(response).path("usage");
-        JsonNode total = usage.path("total_tokens");
-        if (total.canConvertToInt() && total.asInt() >= 0) {
+        JsonNode total = response == null
+                ? null
+                : response.path("usageMetadata").path("totalTokenCount");
+        if (total != null && total.canConvertToInt() && total.asInt() >= 0) {
             return total.asInt();
         }
         throw new GeminiException("Gemini no devolvió el consumo total de tokens.");
-    }
-
-    private JsonNode obtenerInteraction(JsonNode response) {
-        JsonNode interaction = response == null ? null : response.path("interaction");
-        return interaction != null && interaction.isObject() ? interaction : response;
     }
 
     public record Candidato(Long juegoId, String nombre, Integer duracionMinutos,

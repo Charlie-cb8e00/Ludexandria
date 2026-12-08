@@ -29,19 +29,16 @@ class GeminiServiceTest {
         when(builder.setConnectTimeout(any(Duration.class))).thenReturn(builder);
         when(builder.setReadTimeout(any(Duration.class))).thenReturn(builder);
         when(builder.build()).thenReturn(restTemplate);
-        ObjectNode response = objectMapper.createObjectNode().putObject("interaction");
-        response.put("status", "completed");
-        response.putObject("usage").put("total_tokens", 45);
-        ObjectNode step = response.putArray("steps").addObject();
-        step.put("type", "model_output");
+        ObjectNode response = objectMapper.createObjectNode();
+        response.putObject("usageMetadata").put("totalTokenCount", 45);
         String output = objectMapper.writeValueAsString(List.of(
                 Map.of("juegoId", 999, "motivo", "No disponible"),
                 Map.of("juegoId", 4, "motivo", "Una aventura que encaja con tu ánimo.")
         ));
-        step.putArray("content").addObject()
-                .put("type", "text")
-                .put("text", output);
-        URI endpoint = URI.create("https://generativelanguage.googleapis.com/v1beta/interactions");
+        response.putArray("candidates").addObject()
+                .putObject("content").putArray("parts").addObject().put("text", output);
+        URI endpoint = URI.create(
+                "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent");
         doReturn(response).when(restTemplate)
                 .postForObject(eq(endpoint), any(HttpEntity.class), eq(JsonNode.class));
         GeminiService service = new GeminiService(builder, objectMapper, "test-api-key", "gemini-3.8-flash");
@@ -63,11 +60,14 @@ class GeminiServiceTest {
         verify(restTemplate).postForObject(eq(endpoint), requestCaptor.capture(), eq(JsonNode.class));
         HttpEntity<?> request = requestCaptor.getValue();
         assertEquals("test-api-key", request.getHeaders().getFirst("x-goog-api-key"));
-        assertEquals("2026-05-20", request.getHeaders().getFirst("Api-Revision"));
-        JsonNode requestBody = objectMapper.valueToTree(request.getBody());
-        assertFalse(requestBody.path("store").asBoolean());
-        JsonNode input = objectMapper.readTree(requestBody.path("input").asText());
+        JsonNode requestBody = objectMapper.readTree(objectMapper.writeValueAsString(request.getBody()));
+        assertEquals("application/json", requestBody.path("generationConfig")
+                .path("responseMimeType").asText());
+        JsonNode input = objectMapper.readTree(requestBody.path("contents")
+                .get(0).path("parts").get(0).path("text").asText());
         assertEquals("PC", input.path("plataforma").asText());
         assertEquals("relajado", input.path("animo").asText());
+        assertFalse(requestBody.path("systemInstruction").path("parts").get(0)
+                .path("text").asText().isBlank());
     }
 }

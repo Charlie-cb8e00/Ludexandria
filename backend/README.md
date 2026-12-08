@@ -69,8 +69,9 @@ recomendaciones locales y muestra un aviso. No se envían datos personales del u
 El catálogo popular local y las búsquedas guardadas no contienen todos los juegos de Steam.
 
 La clave sólo se lee en el backend y debe configurarse antes de ejecutar
-`mvn spring-boot:run`. No la pongas en React, archivos del repositorio ni en
-la URL de la API. Si se publicó o compartió por accidente, revócala y genera otra.
+`mvn spring-boot:run`. El backend la envía a Gemini en la cabecera
+`x-goog-api-key`, nunca en la URL. No la pongas en React ni en archivos del
+repositorio. Si se publicó o compartió por accidente, revócala y genera otra.
 
 ## Cómo encontrar el código
 

@@ -27,9 +27,20 @@ describe("Assistant", () => {
         });
         render(<MemoryRouter><Assistant /></MemoryRouter>);
 
+        fireEvent.change(screen.getByLabelText("Plataforma"), {
+            target: { value: "Nintendo Switch" },
+        });
+        fireEvent.change(screen.getByLabelText("Ánimo"), {
+            target: { value: "Relajado y acogedor" },
+        });
         fireEvent.click(screen.getByRole("button", { name: "Recomiéndame" }));
 
         expect(await screen.findByText("Hollow Knight")).toBeInTheDocument();
+        expect(api.post).toHaveBeenCalledWith("/recomendaciones", {
+            tiempo: 60,
+            plataforma: "Nintendo Switch",
+            animo: "Relajado y acogedor",
+        });
         expect(screen.getByText("Aún no lo tienes")).toBeInTheDocument();
         const reason = screen.getByText("Una aventura que encaja con tu ánimo.");
         expect(reason.closest(".game-card")).toContainElement(
