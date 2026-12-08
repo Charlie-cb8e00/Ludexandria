@@ -18,8 +18,8 @@ $env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new("", $geminiKey).Passwo
 mvn spring-boot:run
 ```
 
-La API estará en <http://localhost:8080> y su documentación interactiva en
-<http://localhost:8080/swagger-ui.html>.
+La API estará en <http://localhost:8081> y su documentación interactiva en
+<http://localhost:8081/swagger-ui.html>.
 
 Para arrancar el frontend, sigue [su guía](../frontend/README.md).
 
@@ -40,7 +40,7 @@ En un servidor real, configura estos valores como variables de entorno:
 | `DATABASE_PASSWORD` | Contraseña de MySQL; obligatoria, sin valor predeterminado |
 | `JWT_SECRET` | Clave privada para las sesiones; obligatoria, 32 caracteres o más |
 | `CORS_ALLOWED_ORIGINS` | Dirección del frontend permitida |
-| `SERVER_PORT` | Puerto de la API; por defecto, `8080` |
+| `SERVER_PORT` | Puerto de la API; por defecto, `8081` |
 | `JWT_EXPIRATION_MS` | Duración de sesión en milisegundos; por defecto, 24 horas |
 | `GEMINI_API_KEY` | Clave de Gemini; opcional, necesaria para recomendaciones con IA |
 | `GEMINI_MODEL` | Modelo de Gemini; por defecto, `gemini-3.8-flash` |

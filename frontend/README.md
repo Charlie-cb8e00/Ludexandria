@@ -13,7 +13,7 @@ npm run dev
 ```
 
 Abre <http://localhost:5173>. El backend debe estar activo en
-<http://localhost:8080>.
+<http://localhost:8081>.
 
 ## Comandos útiles
 
@@ -36,13 +36,13 @@ Abre <http://localhost:5173>. El backend debe estar activo en
 
 Para apuntar a otro backend, define `VITE_API_BASE_URL` antes de compilar; por
 ejemplo, `https://api.ejemplo.com/api`. Si no se define, se usa
-`http://localhost:8080/api`. Puedes copiar `.env.example` como `.env.local` para
+`http://localhost:8081/api`. Puedes copiar `.env.example` como `.env.local` para
 configurar la dirección en desarrollo.
 
 Para entender una petición, busca la pantalla que la inicia y sigue la llamada a
 `api.get`, `api.post` o `api.put`. El cliente añade el token automáticamente.
 La dirección de la API está al principio de `src/api/client.js`; por defecto es
-`http://localhost:8080/api`.
+`http://localhost:8081/api`.
 
 Para comprobar la interfaz, ejecuta `npm test`; `npm run lint` revisa el código y
 `npm run build` prepara los archivos para publicar.

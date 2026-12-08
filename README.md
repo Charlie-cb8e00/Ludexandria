@@ -25,7 +25,7 @@ Necesitas Java 25 LTS o más reciente, Maven, Node.js con npm y MySQL 8.
 
 4. Abre <http://localhost:5173> y crea una cuenta.
 
-El backend escucha en <http://localhost:8080>. Para configurar contraseñas y
+El backend escucha en <http://localhost:8081>. Para configurar contraseñas y
 fuentes externas, consulta [la guía del backend](./backend/README.md).
 El backend requiere `DATABASE_PASSWORD` y `JWT_SECRET` en su terminal; la guía explica
 cómo configurarlos sin guardarlos en el repositorio.
