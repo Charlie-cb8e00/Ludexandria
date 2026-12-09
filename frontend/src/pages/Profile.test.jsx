@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
 import Profile from "./Profile";
 
@@ -14,7 +15,7 @@ describe("Profile", () => {
             rol: "ADMIN",
         }));
 
-        render(<Profile />);
+        render(<MemoryRouter><Profile /></MemoryRouter>);
 
         expect(screen.getByText("Ana")).toBeInTheDocument();
         expect(screen.getByText("ana@example.com")).toBeInTheDocument();
@@ -24,7 +25,7 @@ describe("Profile", () => {
     it("muestra un aviso si no hay información de perfil válida", () => {
         localStorage.setItem("user", "{");
 
-        render(<Profile />);
+        render(<MemoryRouter><Profile /></MemoryRouter>);
 
         expect(screen.getByRole("status")).toHaveTextContent(
             "No se encontraron datos de perfil.",
