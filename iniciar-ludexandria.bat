@@ -82,14 +82,16 @@ if not "%NPM_ERR%"=="0" goto :error_npm
 rem ---------- 5. Arrancar backend y frontend en dos ventanas ----------
 :iniciar
 echo.
-echo Arrancando backend (puerto %SERVER_PORT%) y frontend (puerto 5173)...
+echo Arrancando backend (puerto %SERVER_PORT%)...
 start "Ludexandria - Backend" /D "%~dp0backend" cmd /k mvn spring-boot:run
-start "Ludexandria - Frontend" /D "%~dp0frontend" cmd /k npm run dev
 
 echo Esperando a que el backend este listo (puede tardar uno o dos minutos la primera vez)...
 powershell -NoProfile -Command "for($i=0;$i -lt 180;$i++){try{$c=New-Object Net.Sockets.TcpClient;$c.Connect('127.0.0.1',%SERVER_PORT%);$c.Close();exit 0}catch{Start-Sleep 1}}; exit 1"
 if errorlevel 1 goto :backend_no
-echo [OK] Backend en marcha. Abriendo la web...
+echo [OK] Backend en marcha.
+echo Arrancando frontend (puerto 5173)...
+start "Ludexandria - Frontend" /D "%~dp0frontend" cmd /k npm run dev
+echo Abriendo la web...
 start "" "http://localhost:5173"
 echo.
 echo Todo listo. Para parar la aplicacion, cierra las dos ventanas (Backend y Frontend).
@@ -141,13 +143,36 @@ exit /b 0
 
 rem ---------- Subrutina: localizar o descargar Maven ----------
 :buscar_maven
-if defined MAVEN_HOME if exist "%MAVEN_HOME%\bin\mvn.cmd" set "PATH=%MAVEN_HOME%\bin;%PATH%" & goto :eof
-if defined M2_HOME if exist "%M2_HOME%\bin\mvn.cmd" set "PATH=%M2_HOME%\bin;%PATH%" & goto :eof
+if defined MAVEN_HOME (
+  if exist "%MAVEN_HOME%\bin\mvn.cmd" (
+    set "PATH=%MAVEN_HOME%\bin;%PATH%"
+    goto :eof
+  )
+)
+if defined M2_HOME (
+  if exist "%M2_HOME%\bin\mvn.cmd" (
+    set "PATH=%M2_HOME%\bin;%PATH%"
+    goto :eof
+  )
+)
 set "MVN_LOCAL=%LOCALAPPDATA%\Ludexandria\apache-maven-3.9.9"
-if exist "%MVN_LOCAL%\bin\mvn.cmd" set "PATH=%MVN_LOCAL%\bin;%PATH%" & goto :eof
+if exist "%MVN_LOCAL%\bin\mvn.cmd" (
+  set "PATH=%MVN_LOCAL%\bin;%PATH%"
+  goto :eof
+)
 rem Maven que viene incluido en IntelliJ IDEA
-for /d %%D in ("%ProgramFiles%\JetBrains\IntelliJ IDEA*") do if exist "%%D\plugins\maven\lib\maven3\bin\mvn.cmd" set "PATH=%%D\plugins\maven\lib\maven3\bin;%PATH%" & goto :eof
-for /d %%D in ("%LOCALAPPDATA%\Programs\IntelliJ IDEA*") do if exist "%%D\plugins\maven\lib\maven3\bin\mvn.cmd" set "PATH=%%D\plugins\maven\lib\maven3\bin;%PATH%" & goto :eof
+for /d %%D in ("%ProgramFiles%\JetBrains\IntelliJ IDEA*") do (
+  if exist "%%D\plugins\maven\lib\maven3\bin\mvn.cmd" (
+    set "PATH=%%D\plugins\maven\lib\maven3\bin;%PATH%"
+    goto :eof
+  )
+)
+for /d %%D in ("%LOCALAPPDATA%\Programs\IntelliJ IDEA*") do (
+  if exist "%%D\plugins\maven\lib\maven3\bin\mvn.cmd" (
+    set "PATH=%%D\plugins\maven\lib\maven3\bin;%PATH%"
+    goto :eof
+  )
+)
 echo.
 echo No se encuentra Maven en este equipo.
 echo Puedo descargarlo ahora (unos 10 MB) en %LOCALAPPDATA%\Ludexandria
