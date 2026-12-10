@@ -52,25 +52,26 @@ Para comprobar la interfaz, ejecuta `npm test`; `npm run lint` revisa el código
 `/login`, `/register`, `/`, `/buscar`, `/biblioteca`, `/juegos/:id`, `/importar`,
 `/asistente`, `/perfil` y `/admin`.
 
-La búsqueda usa Steam y, si está configurado, RAWG. Las fichas pueden consultar
-Wikipedia para completar la información. No se descargan catálogos completos.
+La búsqueda usa Steam y, si está configurado, Gemini. Al iniciar el backend, se importa
+en segundo plano la lista completa de Steam (IDs y nombres), sin clave y sin consumir
+tokens Gemini. Las fichas pueden consultar Wikipedia para completar la información.
 
 ## Pendiente y mejoras futuras
 
 ### Limitaciones actuales
 
-- La búsqueda consulta juegos cuando alguien los busca; no descarga todo el catálogo
-  de Steam ni de otros servicios. GOG todavía no está integrado.
-- RAWG es opcional y necesita una clave de API indicada en la guía del backend; no
-  requiere Twitch. Las portadas remotas dependen de que Steam o RAWG estén accesibles desde
-  la red del usuario; si falta una portada o falla al cargar, se muestra
-  `public/cover-placeholder.svg`.
+- El catálogo de Steam se importa al iniciar el backend y se actualiza cada 30 días. La
+  lista puede incluir DLC y software y no aporta géneros, plataformas ni descripciones;
+  GOG todavía no está integrado.
+- Gemini puede generar resultados y metadatos de búsqueda, que pueden ser inexactos y no
+  incluyen portadas. Las portadas remotas de Steam dependen de la conexión del usuario;
+  si falta una portada o falla al cargar, se muestra `public/cover-placeholder.svg`.
 - El asistente combina juegos pendientes o en curso con juegos del catálogo local que aún no
   tiene, hasta cinco recomendaciones. La plataforma se filtra estrictamente y el ánimo
-  se contrasta con los géneros y etiquetas guardados desde RAWG/Steam. Si faltan esos metadatos,
-  el asistente avisa y no muestra resultados sin verificar. Para actualizar juegos ya
-  guardados, configura RAWG en el backend y vuelve a buscarlos. Gemini es opcional; el
-  modo local aplica los mismos filtros.
+  se contrasta con los géneros y etiquetas guardados desde Gemini/Steam. Antes de filtrar,
+  Gemini intenta completar en lote los metadatos de hasta 40 juegos guardados; si no puede
+  verificarlos, el asistente avisa y no muestra resultados sin verificar. Sin Gemini, el
+  modo local aplica los mismos filtros sobre los metadatos disponibles.
 
 ### Optimizaciones que podemos abordar después
 

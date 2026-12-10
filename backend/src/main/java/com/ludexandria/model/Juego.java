@@ -8,6 +8,7 @@ import java.util.List;
 public class Juego {
     private Long id;
     private Long igdbId;
+    private Long steamAppId;
     private String nombre;
     private String resumen;
     private LocalDate fechaSalida;
@@ -22,6 +23,8 @@ public class Juego {
     public void setId(Long id) { this.id = id; }
     public Long getIgdbId() { return igdbId; }
     public void setIgdbId(Long igdbId) { this.igdbId = igdbId; }
+    public Long getSteamAppId() { return steamAppId; }
+    public void setSteamAppId(Long steamAppId) { this.steamAppId = steamAppId; }
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
     public String getResumen() { return resumen; }

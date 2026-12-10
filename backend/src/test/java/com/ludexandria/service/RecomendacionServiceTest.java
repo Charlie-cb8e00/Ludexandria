@@ -154,8 +154,47 @@ class RecomendacionServiceTest {
 
         assertEquals(List.of(), response.recomendaciones());
         assertEquals("Faltan metadatos de plataforma o género para comprobar esos filtros. "
-                + "Configura RAWG_API_KEY y vuelve a buscar esos juegos.", response.advertencia());
+                + "Configura GEMINI_API_KEY para intentar completarlos automáticamente.", response.advertencia());
         verify(geminiService, never()).recomendar(anyList(), anyInt(), any(), any());
+    }
+
+    @Test
+    void completaMetadatosAntesDeAplicarFiltrosDeRecomendacion() {
+        BibliotecaDao bibliotecaDao = mock(BibliotecaDao.class);
+        JuegoDao juegoDao = mock(JuegoDao.class);
+        BibliotecaService bibliotecaService = mock(BibliotecaService.class);
+        GeminiService geminiService = mock(GeminiService.class);
+        ConsumoIaDao consumoIaDao = mock(ConsumoIaDao.class);
+        Juego candidato = juego(5L, "Hollow Knight");
+        when(bibliotecaDao.findByUsuario(7L, null)).thenReturn(List.of());
+        when(juegoDao.findNotInLibrary(7L, 100)).thenReturn(List.of(candidato));
+        when(geminiService.isConfigured()).thenReturn(true);
+        when(consumoIaDao.bloquearYConsultarTokensHoy(7L)).thenReturn(0);
+        when(geminiService.completarMetadatos(List.of(
+                new GeminiService.JuegoParaEnriquecer(5L, "Hollow Knight"))))
+                .thenReturn(new GeminiService.Enriquecimiento(
+                        List.of(new GeminiService.MetadatosJuego(
+                                5L, List.of("PlayStation 5"), List.of("Metroidvania"))),
+                        40));
+        when(geminiService.recomendar(anyList(), eq(60), eq("PlayStation 5"), any()))
+                .thenReturn(new GeminiService.Resultado(
+                        List.of(new GeminiService.Seleccion(5L, "Explora su mundo.")),
+                        "peticion", "respuesta", 30));
+        when(juegoDao.findById(5L)).thenReturn(Optional.of(candidato));
+        RecomendacionService service = new RecomendacionService(
+                bibliotecaDao, juegoDao, bibliotecaService, geminiService, consumoIaDao, 20_000);
+        RecomendacionRequest request = new RecomendacionRequest();
+        request.setPlataforma("PlayStation 5");
+
+        RecomendacionResponse response = service.recomendar(7L, request);
+
+        assertNull(response.advertencia());
+        assertEquals("gemini", response.fuente());
+        assertEquals(1, response.recomendaciones().size());
+        assertEquals(List.of("PlayStation 5"), candidato.getPlataformas());
+        assertEquals(List.of("Metroidvania"), candidato.getEtiquetas());
+        verify(juegoDao).saveOrUpdate(candidato);
+        verify(consumoIaDao).registrarUso(7L, 40);
     }
 
     @Test

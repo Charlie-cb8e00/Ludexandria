@@ -77,10 +77,10 @@ export default function Search() {
             <header className="page-header">
                 <h1>Buscar juegos</h1>
             </header>
-            <p>Busca por una parte del nombre, sin distinguir mayúsculas y minúsculas, en tu catálogo local, Steam y RAWG si está configurado. Los resultados se guardan en la base de datos.</p>
+            <p>Busca por una parte del nombre, sin distinguir mayúsculas y minúsculas, en tu catálogo local, Steam y Gemini si está configurado. Los resultados se guardan en la base de datos; los metadatos generados por IA pueden ser inexactos.</p>
             {sources && (
                 <p role="status">
-                    Steam: integrado (se comprobará al buscar) · RAWG: {sources.rawg ? "configurado" : "sin configurar (requiere RAWG_API_KEY)"}
+                    Steam: integrado (se comprobará al buscar) · Gemini: {sources.gemini ? "configurado" : "sin configurar (requiere GEMINI_API_KEY)"}
                 </p>
             )}
 
