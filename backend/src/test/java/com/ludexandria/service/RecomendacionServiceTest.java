@@ -9,6 +9,8 @@ import com.ludexandria.exception.ApiException;
 import com.ludexandria.model.BibliotecaItem;
 import com.ludexandria.model.Juego;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.client.HttpClientErrorException;
 
 import java.util.List;
 import java.util.Map;
@@ -241,6 +243,29 @@ class RecomendacionServiceTest {
         assertEquals("local", response.fuente());
         assertEquals(List.of(1L, 2L), response.recomendaciones().stream()
                 .map(item -> ((Juego) item.get("juego")).getId()).toList());
+    }
+
+    @Test
+    void explicaSiLaClaveDeGeminiEsRechazada() {
+        BibliotecaDao bibliotecaDao = mock(BibliotecaDao.class);
+        JuegoDao juegoDao = mock(JuegoDao.class);
+        BibliotecaService bibliotecaService = mock(BibliotecaService.class);
+        GeminiService geminiService = mock(GeminiService.class);
+        ConsumoIaDao consumoIaDao = mock(ConsumoIaDao.class);
+        when(bibliotecaDao.findByUsuario(7L, null)).thenReturn(List.of());
+        when(juegoDao.findNotInLibrary(7L, 100)).thenReturn(List.of(juego(2L, "Celeste")));
+        when(geminiService.isConfigured()).thenReturn(true);
+        when(consumoIaDao.bloquearYConsultarTokensHoy(7L)).thenReturn(0);
+        when(geminiService.recomendar(anyList(), anyInt(), any(), any()))
+                .thenThrow(new HttpClientErrorException(HttpStatus.UNAUTHORIZED));
+        RecomendacionService service = new RecomendacionService(
+                bibliotecaDao, juegoDao, bibliotecaService, geminiService, consumoIaDao, 20_000);
+
+        RecomendacionResponse response = service.recomendar(7L, new RecomendacionRequest());
+
+        assertEquals("Gemini no está disponible: la clave o sus permisos fueron rechazados (HTTP 401); "
+                + "se muestran recomendaciones locales.", response.advertencia());
+        assertEquals("local", response.fuente());
     }
 
     @Test
