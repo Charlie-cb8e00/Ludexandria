@@ -81,7 +81,7 @@ public class RecomendacionService {
     public RecomendacionService(BibliotecaDao bibliotecaDao, JuegoDao juegoDao,
                                 BibliotecaService bibliotecaService, GeminiService geminiService,
                                 ConsumoIaDao consumoIaDao,
-                                @Value("${app.gemini.daily-token-limit:20000}") int limiteTokensDiario) {
+                                @Value("${app.gemini.daily-token-limit:2000000}") int limiteTokensDiario) {
         this.bibliotecaDao = bibliotecaDao;
         this.juegoDao = juegoDao;
         this.bibliotecaService = bibliotecaService;
@@ -133,7 +133,7 @@ public class RecomendacionService {
             if (faltanMetadatos) {
                 aviso = "Faltan metadatos de plataforma o género para comprobar esos filtros. ";
                 if (!geminiService.isConfigured()) {
-                    aviso += "Configura GEMINI_API_KEY para intentar completarlos automáticamente.";
+                    aviso += "Configura GEMINI_API_KEY o VERCEL_API_KEY para intentar completarlos automáticamente.";
                 } else if (advertenciaMetadatos != null) {
                     aviso += advertenciaMetadatos;
                 } else {
@@ -154,7 +154,7 @@ public class RecomendacionService {
             int tokensUsados = consumoIaDao.bloquearYConsultarTokensHoy(idUsuario);
             if (tokensUsados >= limiteTokensDiario) {
                 throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,
-                        "Has alcanzado el límite diario de tokens para recomendaciones con Gemini.");
+                        "Has alcanzado el límite diario de tokens para recomendaciones con IA.");
             }
 
             GeminiService.Resultado resultado = geminiService
@@ -163,7 +163,7 @@ public class RecomendacionService {
                     idUsuario, resultado.peticion(), resultado.respuesta(), resultado.tokens());
             if (resultado.tokens() > limiteTokensDiario - tokensUsados) {
                 throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,
-                        "La solicitud superó el límite diario de tokens para Gemini.");
+                        "La solicitud superó el límite diario de tokens para IA.");
             }
 
             List<GeminiService.Seleccion> selecciones = resultado.selecciones();
@@ -172,15 +172,16 @@ public class RecomendacionService {
                     .stream()
                     .map(seleccion -> crearRecomendacion(seleccion, candidatos))
                     .toList();
-            return new RecomendacionResponse(recomendaciones, null, "gemini");
+            return new RecomendacionResponse(recomendaciones, null, resultado.proveedor());
         } catch (ApiException e) {
             throw e;
         } catch (GeminiService.GeminiException | RestClientException e) {
             String causa = diagnosticoGemini(e);
-            log.warn("Gemini no pudo generar recomendaciones; se usará la selección local ({})", causa);
+            log.warn("Los proveedores de IA no pudieron generar recomendaciones; se usará la selección local ({})",
+                    causa);
             return new RecomendacionResponse(
                     recomendacionesLocales(pendientesValidos, noEnBiblioteca, tiempo, req),
-                    "Gemini no está disponible: " + causa + "; se muestran recomendaciones locales.", "local");
+                    "La IA no está disponible: " + causa + "; se muestran recomendaciones locales.", "local");
         }
     }
 
@@ -191,8 +192,8 @@ public class RecomendacionService {
                 case 400 -> "petición rechazada; revisa el modelo y la clave";
                 case 401, 403 -> "la clave o sus permisos fueron rechazados";
                 case 404 -> "el modelo solicitado no está disponible";
-                case 429 -> "se alcanzó la cuota o el límite de solicitudes de Gemini";
-                default -> "la API respondió con un error";
+                case 429 -> "se alcanzó la cuota o el límite de solicitudes del proveedor de IA";
+                default -> "el proveedor de IA respondió con un error";
             };
             return motivo + " (HTTP " + status + ")";
         }
@@ -200,7 +201,7 @@ public class RecomendacionService {
             return geminiException.getMessage();
         }
         if (error instanceof org.springframework.web.client.ResourceAccessException) {
-            return "no se pudo conectar con la API de Gemini";
+            return "no se pudo conectar con el proveedor de IA";
         }
         return error.getClass().getSimpleName();
     }
@@ -216,7 +217,7 @@ public class RecomendacionService {
 
         int tokensUsados = consumoIaDao.bloquearYConsultarTokensHoy(idUsuario);
         if (tokensUsados >= limiteTokensDiario) {
-            return "Se alcanzó el límite diario de Gemini; prueba de nuevo mañana o quita un filtro.";
+            return "Se alcanzó el límite diario de IA; prueba de nuevo mañana o quita un filtro.";
         }
 
         try {
@@ -248,15 +249,15 @@ public class RecomendacionService {
             }
 
             if (enriquecimiento.tokens() > limiteTokensDiario - tokensUsados) {
-                return "La petición alcanzó el límite diario de Gemini; prueba de nuevo mañana o quita un filtro.";
+                return "La petición alcanzó el límite diario de IA; prueba de nuevo mañana o quita un filtro.";
             }
             return null;
         } catch (GeminiService.GeminiException | RestClientException e) {
             String causa = e instanceof RestClientResponseException responseException
                     ? "HTTP " + responseException.getStatusCode()
                     : e.getClass().getSimpleName();
-            log.warn("Gemini no pudo completar metadatos de juegos ({})", causa);
-            return "Gemini no pudo completar los metadatos ahora; prueba de nuevo o quita un filtro.";
+            log.warn("Los proveedores de IA no pudieron completar metadatos de juegos ({})", causa);
+            return "La IA no pudo completar los metadatos ahora; prueba de nuevo o quita un filtro.";
         }
     }
 
