@@ -230,6 +230,11 @@ export default function GameDetail() {
                         key={game.id}
                         src={imageSrc}
                         alt={`Portada de ${game.nombre}`}
+                        width="600"
+                        height="800"
+                        loading="eager"
+                        decoding="async"
+                        fetchPriority="high"
                         referrerPolicy="no-referrer"
                         onError={() => setFailedImage(imageSrc)}
                     />

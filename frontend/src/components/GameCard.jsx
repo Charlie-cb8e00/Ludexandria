@@ -21,7 +21,7 @@ export default function GameCard({ juego, bibliotecaItem, motivo, children, comp
                     height={Math.round(cardWidth * 4 / 3)}
                     loading={portadaTarjeta ? "lazy" : "eager"}
                     decoding="async"
-                    fetchPriority={portadaTarjeta ? "low" : "auto"}
+                    fetchPriority="auto"
                     referrerPolicy="no-referrer"
                     onError={(event) => {
                         const image = event.currentTarget;
