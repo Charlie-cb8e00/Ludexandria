@@ -104,24 +104,6 @@ public class JuegoDao {
         return juegos;
     }
 
-    public List<Juego> findMissingMetadata(int limit) {
-        int boundedLimit = Math.min(Math.max(limit, 0), 1000);
-        if (boundedLimit == 0) return List.of();
-        List<Juego> juegos = jdbc.query("""
-                SELECT j.* FROM juego j
-                WHERE NOT EXISTS (
-                    SELECT 1 FROM juego_plataforma p WHERE p.id_juego = j.id
-                ) OR NOT EXISTS (
-                    SELECT 1 FROM juego_etiqueta e WHERE e.id_juego = j.id
-                )
-                ORDER BY CASE WHEN j.nota_igdb IS NULL THEN 1 ELSE 0 END,
-                         j.nota_igdb DESC, j.id
-                LIMIT ?
-                """, mapper, boundedLimit);
-        cargarMetadatos(juegos);
-        return juegos;
-    }
-
     public Optional<Juego> findByIgdbId(Long igdbId) {
         var list = jdbc.query("SELECT * FROM juego WHERE igdb_id = ?", mapper, igdbId);
         return list.stream().findFirst();
@@ -287,13 +269,5 @@ public class JuegoDao {
             j.getUltimaActualizacion() == null ? null : Timestamp.from(j.getUltimaActualizacion()),
             j.getId()
         );
-    }
-
-    @Transactional
-    public void actualizarMetadatos(Long idJuego, List<String> plataformas, List<String> etiquetas) {
-        Juego metadatos = new Juego();
-        metadatos.setPlataformas(plataformas);
-        metadatos.setEtiquetas(etiquetas);
-        guardarMetadatos(idJuego, metadatos);
     }
 }

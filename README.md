@@ -17,15 +17,13 @@ dos servidores.
    `DATABASE_PASSWORD` con la contraseña de MySQL y pega tu clave copiada después de
    `GEMINI_API_KEY=`. Deja `JWT_SECRET` vacío: el script genera uno automáticamente.
    Guarda el archivo y cierra el Bloc de notas para continuar.
-4. Opcionalmente, configura `VERCEL_API_KEY` en `backend\.env` para usar Vercel AI
-   Gateway como respaldo si Gemini falla. El script inicia el backend y el frontend y abre <http://localhost:5173>. Deja
+4. El script inicia el backend y el frontend y abre <http://localhost:5173>. Deja
    abiertas sus dos ventanas de consola mientras uses la aplicación; ciérralas para
    detenerla.
 
-`backend\.env` es local y está excluido de Git. No pegues claves de IA en el frontend ni
-las compartas. Gemini es el proveedor principal; Vercel AI Gateway es opcional como
-respaldo. Al arrancar, la app intenta completar hasta 80 juegos sin metadatos en dos
-lotes; las búsquedas y recomendaciones posteriores también pueden llamar a la IA.
+`backend\.env` es local y está excluido de Git. No pegues la clave de Gemini en el
+frontend ni la compartas; Gemini se usa para las recomendaciones y, sin clave, la
+aplicación conserva su recomendador local.
 
 Para arrancar manualmente o configurar producción, consulta las instrucciones de
 [backend](./backend/README.md) y [frontend](./frontend/README.md). Spring Boot no
@@ -76,10 +74,10 @@ Cada parte tiene una guía propia: [frontend](./frontend/README.md) y
   esa lista no proporciona géneros, plataformas ni descripciones. La lista se actualiza
   cada 30 días cuando se inicia el backend.
 - **Wikipedia:** aporta información e imágenes adicionales a algunas fichas.
-- **Gemini y Vercel AI Gateway:** configura `GEMINI_API_KEY` como proveedor principal y,
-  opcionalmente, `VERCEL_API_KEY` para respaldo. La IA amplía la búsqueda del catálogo,
-  completa metadatos y ordena recomendaciones; sus metadatos pueden ser inexactos. Steam
-  y el catálogo local siguen disponibles cuando ambos proveedores fallan o no están configurados.
+- **Gemini:** opcional; configura `GEMINI_API_KEY` sólo en el backend para ampliar la
+  búsqueda del catálogo y ordenar recomendaciones por tiempo, plataforma y ánimo. Los
+  metadatos de búsqueda son generados por IA y pueden ser inexactos; Steam y el catálogo
+  local siguen disponibles sin la clave.
 
 ## Comprobar cambios
 

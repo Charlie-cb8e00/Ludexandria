@@ -15,8 +15,6 @@ $jwtSecret = Read-Host "JWT_SECRET (32 caracteres o más)" -AsSecureString
 $env:JWT_SECRET = [System.Net.NetworkCredential]::new("", $jwtSecret).Password
 $geminiKey = Read-Host "GEMINI_API_KEY (pulsa Enter si no la usas)" -AsSecureString
 $env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new("", $geminiKey).Password
-$vercelKey = Read-Host "VERCEL_API_KEY (respaldo opcional; Enter para omitir)" -AsSecureString
-$env:VERCEL_API_KEY = [System.Net.NetworkCredential]::new("", $vercelKey).Password
 mvn spring-boot:run
 ```
 
@@ -51,9 +49,7 @@ en producción. Las variables principales son:
 | `JWT_EXPIRATION_MS` | Duración de sesión en milisegundos; por defecto, 24 horas |
 | `GEMINI_API_KEY` | Clave opcional de Gemini para búsqueda de catálogo y recomendaciones con IA |
 | `GEMINI_MODEL` | Modelo de Gemini; por defecto, `gemini-4-neon` |
-| `GEMINI_DAILY_TOKEN_LIMIT` | Límite diario interno por usuario; por defecto, 2 000 000 tokens |
-| `VERCEL_API_KEY` | Clave opcional de Vercel AI Gateway, usada si Gemini falla o no está configurado |
-| `VERCEL_MODEL` | Modelo de respaldo de Vercel; por defecto, `openai/gpt-4.1-mini` |
+| `GEMINI_DAILY_TOKEN_LIMIT` | Límite diario por usuario; por defecto, 20 000 tokens |
 
 No guardes estas variables en el repositorio ni reutilices valores de desarrollo en
 producción.
@@ -69,13 +65,6 @@ de modelos Gemini](https://ai.google.dev/gemini-api/docs/models). El endpoint de
   publicada por Steam y la actualiza cada 30 días. Guarda IDs y nombres en lotes; la lista
   puede incluir DLC y software, y no contiene detalles como géneros o plataformas. Esta
   importación usa Steam directamente y no consume tokens de Gemini.
-- Después de la sincronización de Steam, si hay un proveedor de IA configurado, el backend
-  intenta completar los metadatos de hasta 80 juegos incompletos en dos lotes de 40. Gemini
-  es el proveedor principal; Vercel AI Gateway se usa como respaldo. Si no quedan juegos
-  incompletos, no se envían peticiones de precarga.
-- Las búsquedas, recomendaciones y completado de metadatos posteriores también prueban
-  Gemini primero y usan Vercel si Gemini falla. El gateway usa el modelo `VERCEL_MODEL`
-  y su consumo se registra junto con el de Gemini para las operaciones de usuario.
 - Gemini puede generar títulos, plataformas y géneros al buscar; esos metadatos pueden
   ser inexactos y no incluyen portadas ni valoraciones. Steam aporta sus propios detalles
   y portadas cuando están disponibles.

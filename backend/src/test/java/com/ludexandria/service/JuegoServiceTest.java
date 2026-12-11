@@ -67,7 +67,7 @@ class JuegoServiceTest {
         var response = service.buscarCatalogo(7L, "Hades", 0, 20);
 
         assertEquals(List.of(
-                "La IA no está disponible; se muestran Steam y el catálogo local.",
+                "Gemini no está disponible; se muestran Steam y el catálogo local.",
                 "No se pudo conectar con Steam."
         ), response.advertencias());
         verify(consumoIaDao, never()).registrarUso(anyLong(), anyInt());
@@ -89,7 +89,7 @@ class JuegoServiceTest {
         var response = service.buscarCatalogo(7L, "Hades", 0, 20);
 
         assertEquals(1, response.advertencias().size());
-        assertTrue(response.advertencias().get(0).contains("límite diario de IA"));
+        assertTrue(response.advertencias().get(0).contains("límite diario de Gemini"));
         verify(geminiService, never()).buscarJuegos(anyString(), anyInt());
     }
 
@@ -119,11 +119,10 @@ class JuegoServiceTest {
         GeminiService geminiService = mock(GeminiService.class);
         SteamService steamService = mock(SteamService.class);
         ConsumoIaDao consumoIaDao = mock(ConsumoIaDao.class);
-        when(geminiService.isGeminiConfigured()).thenReturn(true);
-        when(geminiService.isVercelConfigured()).thenReturn(false);
+        when(geminiService.isConfigured()).thenReturn(true);
         JuegoService service = service(juegoDao, geminiService, steamService, consumoIaDao);
 
-        assertEquals(Map.of("steam", true, "gemini", true, "vercel", false), service.fuentes());
+        assertEquals(Map.of("steam", true, "gemini", true), service.fuentes());
     }
 
     private JuegoService service(

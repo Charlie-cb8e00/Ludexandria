@@ -1,7 +1,6 @@
 package com.ludexandria.config;
 
 import com.ludexandria.security.JwtAuthFilter;
-import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -39,12 +38,6 @@ public class SecurityConfig {
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
-            )
-            .exceptionHandling(ex -> ex
-                .authenticationEntryPoint((request, response, cause) ->
-                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED))
-                .accessDeniedHandler((request, response, cause) ->
-                    response.setStatus(HttpServletResponse.SC_FORBIDDEN))
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

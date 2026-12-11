@@ -30,7 +30,7 @@ public class JuegoService {
 
     public JuegoService(JuegoDao juegoDao, GeminiService geminiService, SteamService steamService,
                         ConsumoIaDao consumoIaDao,
-                        @Value("${app.gemini.daily-token-limit:2000000}") int limiteTokensDiario) {
+                        @Value("${app.gemini.daily-token-limit:20000}") int limiteTokensDiario) {
         this.juegoDao = juegoDao;
         this.geminiService = geminiService;
         this.steamService = steamService;
@@ -64,7 +64,7 @@ public class JuegoService {
         int tokensUsados = consumoIaDao.bloquearYConsultarTokensHoy(idUsuario);
         if (tokensUsados >= limiteTokensDiario) {
             return new ProviderSearchResult(List.of(),
-                    "Has alcanzado el límite diario de IA; se muestran Steam y el catálogo local.");
+                    "Has alcanzado el límite diario de Gemini; se muestran Steam y el catálogo local.");
         }
 
         try {
@@ -85,18 +85,14 @@ public class JuegoService {
             String causa = e instanceof RestClientResponseException responseException
                     ? "HTTP " + responseException.getStatusCode()
                     : e.getClass().getSimpleName();
-            log.warn("Gemini y Vercel no pudieron buscar juegos; se continuará con los resultados locales y Steam ({})",
-                    causa);
+            log.warn("Gemini no pudo buscar juegos; se continuará con los resultados locales y Steam ({})", causa);
             return new ProviderSearchResult(List.of(),
-                    "La IA no está disponible; se muestran Steam y el catálogo local.");
+                    "Gemini no está disponible; se muestran Steam y el catálogo local.");
         }
     }
 
     public Map<String, Boolean> fuentes() {
-        return Map.of(
-                "steam", true,
-                "gemini", geminiService.isGeminiConfigured(),
-                "vercel", geminiService.isVercelConfigured());
+        return Map.of("steam", true, "gemini", geminiService.isConfigured());
     }
 
     public Juego porId(Long id) {
