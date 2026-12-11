@@ -105,6 +105,12 @@ const MOOD_GROUPS = [
     },
 ];
 
+const SOURCE_LABELS = {
+    gemini: "Gemini",
+    vercel: "Vercel AI Gateway",
+    local: "modo local",
+};
+
 export default function Assistant() {
     const [tiempo, setTiempo] = useState(60);
     const [plataforma, setPlataforma] = useState("");
@@ -139,7 +145,8 @@ export default function Assistant() {
             <h1>Asistente de recomendaciones</h1>
             <p>
                 Combina juegos pendientes de tu biblioteca con títulos del catálogo que todavía no tienes.
-                Usa Gemini si está configurado; si no, te muestra recomendaciones locales.
+                Usa Gemini si está configurado, con Vercel AI Gateway como respaldo; si no,
+                te muestra recomendaciones locales.
             </p>
             <p>
                 La plataforma y el ánimo se comprueban con metadatos del catálogo. Si faltan,
@@ -201,7 +208,7 @@ export default function Assistant() {
             {aviso && <p role="status" aria-live="polite">{aviso}</p>}
             {fuente && (
                 <p role="status" aria-live="polite">
-                    Fuente: {fuente === "gemini" ? "Gemini" : "modo local"}
+                    Fuente: {SOURCE_LABELS[fuente] || "modo local"}
                 </p>
             )}
 

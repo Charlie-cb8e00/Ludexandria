@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { COVER_PLACEHOLDER } from "../constants/covers";
 
 export default function GameCard({ juego, bibliotecaItem, motivo, children, compact = false }) {
-    // Las portadas de RAWG se reducen en las tarjetas; la ficha conserva la imagen completa.
+    // Las imágenes de portada remotas se reducen en las tarjetas.
     const portadaTarjeta = juego.urlPortada?.replace("/t_cover_big/", "/t_cover_small/");
     const steamCoverPath = portadaTarjeta?.match(
         /^(https:\/\/[^/]+\/steam\/apps\/\d+)\/library_600x900\.jpg$/,

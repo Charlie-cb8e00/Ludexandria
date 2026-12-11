@@ -19,6 +19,7 @@ import org.springframework.web.client.RestClientResponseException;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -33,6 +34,7 @@ public class RecomendacionService {
     private static final int MAX_RECOMENDACIONES = 5;
     private static final int MAX_EN_BIBLIOTECA = 2;
     private static final int CATALOGO_LIMIT = 100;
+    private static final int MAX_JUEGOS_METADATOS_GEMINI = 40;
     private static final int MAX_CANDIDATOS_PENDIENTES_GEMINI = 15;
     private static final int MAX_CANDIDATOS_CATALOGO_GEMINI = 35;
     private static final Set<String> ESTADOS_RECOMENDABLES = Set.of("pendiente", "jugando");
@@ -79,7 +81,7 @@ public class RecomendacionService {
     public RecomendacionService(BibliotecaDao bibliotecaDao, JuegoDao juegoDao,
                                 BibliotecaService bibliotecaService, GeminiService geminiService,
                                 ConsumoIaDao consumoIaDao,
-                                @Value("${app.gemini.daily-token-limit:20000}") int limiteTokensDiario) {
+                                @Value("${app.gemini.daily-token-limit:2000000}") int limiteTokensDiario) {
         this.bibliotecaDao = bibliotecaDao;
         this.juegoDao = juegoDao;
         this.bibliotecaService = bibliotecaService;
@@ -99,12 +101,24 @@ public class RecomendacionService {
                 .filter(item -> encajaConTiempo(item.getJuego(), tiempo))
                 .map(item -> new CandidatoLocal(item.getJuego(), true, item.getEstado(), item.getNotaPersonal()))
                 .toList();
-        List<CandidatoLocal> pendientesValidos = pendientesConTiempo.stream()
-                .filter(candidato -> cumplePreferencias(candidato.juego(), req))
-                .toList();
         List<CandidatoLocal> catalogo = juegoDao.findNotInLibrary(idUsuario, CATALOGO_LIMIT).stream()
                 .filter(juego -> encajaConTiempo(juego, tiempo))
                 .map(juego -> new CandidatoLocal(juego, false, null, null))
+                .toList();
+        Map<Long, Juego> juegosPorId = new LinkedHashMap<>();
+        for (CandidatoLocal candidato : pendientesConTiempo) {
+            agregarSiFaltanMetadatos(juegosPorId, candidato.juego(), req);
+        }
+        for (CandidatoLocal candidato : catalogo) {
+            agregarSiFaltanMetadatos(juegosPorId, candidato.juego(), req);
+        }
+        List<Juego> incompletos = juegosPorId.values().stream()
+                .limit(MAX_JUEGOS_METADATOS_GEMINI)
+                .toList();
+        String advertenciaMetadatos = completarMetadatos(idUsuario, incompletos);
+
+        List<CandidatoLocal> pendientesValidos = pendientesConTiempo.stream()
+                .filter(candidato -> cumplePreferencias(candidato.juego(), req))
                 .toList();
         List<CandidatoLocal> noEnBiblioteca = catalogo.stream()
                 .filter(candidato -> cumplePreferencias(candidato.juego(), req))
@@ -115,10 +129,17 @@ public class RecomendacionService {
                     faltanMetadatos(candidato.juego(), req))
                     || pendientesConTiempo.stream().map(CandidatoLocal::juego)
                     .anyMatch(juego -> faltanMetadatos(juego, req));
-            String aviso = faltanMetadatos
-                    ? "Faltan metadatos de plataforma o género para comprobar esos filtros. "
-                    + "Configura RAWG_API_KEY y vuelve a buscar esos juegos."
-                    : "No hay juegos disponibles que cumplan todos los filtros elegidos.";
+            String aviso = "No hay juegos disponibles que cumplan todos los filtros elegidos.";
+            if (faltanMetadatos) {
+                aviso = "Faltan metadatos de plataforma o género para comprobar esos filtros. ";
+                if (!geminiService.isConfigured()) {
+                    aviso += "Configura GEMINI_API_KEY o VERCEL_API_KEY para intentar completarlos automáticamente.";
+                } else if (advertenciaMetadatos != null) {
+                    aviso += advertenciaMetadatos;
+                } else {
+                    aviso += "Gemini no pudo verificar los datos de estos juegos; prueba Steam o quita un filtro.";
+                }
+            }
             return new RecomendacionResponse(List.of(), aviso, "local");
         }
 
@@ -133,7 +154,7 @@ public class RecomendacionService {
             int tokensUsados = consumoIaDao.bloquearYConsultarTokensHoy(idUsuario);
             if (tokensUsados >= limiteTokensDiario) {
                 throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,
-                        "Has alcanzado el límite diario de tokens para recomendaciones con Gemini.");
+                        "Has alcanzado el límite diario de tokens para recomendaciones con IA.");
             }
 
             GeminiService.Resultado resultado = geminiService
@@ -142,7 +163,7 @@ public class RecomendacionService {
                     idUsuario, resultado.peticion(), resultado.respuesta(), resultado.tokens());
             if (resultado.tokens() > limiteTokensDiario - tokensUsados) {
                 throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,
-                        "La solicitud superó el límite diario de tokens para Gemini.");
+                        "La solicitud superó el límite diario de tokens para IA.");
             }
 
             List<GeminiService.Seleccion> selecciones = resultado.selecciones();
@@ -151,17 +172,92 @@ public class RecomendacionService {
                     .stream()
                     .map(seleccion -> crearRecomendacion(seleccion, candidatos))
                     .toList();
-            return new RecomendacionResponse(recomendaciones, null, "gemini");
+            return new RecomendacionResponse(recomendaciones, null, resultado.proveedor());
         } catch (ApiException e) {
             throw e;
+        } catch (GeminiService.GeminiException | RestClientException e) {
+            String causa = diagnosticoGemini(e);
+            log.warn("Los proveedores de IA no pudieron generar recomendaciones; se usará la selección local ({})",
+                    causa);
+            return new RecomendacionResponse(
+                    recomendacionesLocales(pendientesValidos, noEnBiblioteca, tiempo, req),
+                    "La IA no está disponible: " + causa + "; se muestran recomendaciones locales.", "local");
+        }
+    }
+
+    private String diagnosticoGemini(Exception error) {
+        if (error instanceof RestClientResponseException responseException) {
+            int status = responseException.getStatusCode().value();
+            String motivo = switch (status) {
+                case 400 -> "petición rechazada; revisa el modelo y la clave";
+                case 401, 403 -> "la clave o sus permisos fueron rechazados";
+                case 404 -> "el modelo solicitado no está disponible";
+                case 429 -> "se alcanzó la cuota o el límite de solicitudes del proveedor de IA";
+                default -> "el proveedor de IA respondió con un error";
+            };
+            return motivo + " (HTTP " + status + ")";
+        }
+        if (error instanceof GeminiService.GeminiException geminiException) {
+            return geminiException.getMessage();
+        }
+        if (error instanceof org.springframework.web.client.ResourceAccessException) {
+            return "no se pudo conectar con el proveedor de IA";
+        }
+        return error.getClass().getSimpleName();
+    }
+
+    private void agregarSiFaltanMetadatos(Map<Long, Juego> juegos, Juego juego, RecomendacionRequest req) {
+        if (juego != null && juego.getId() != null && faltanMetadatos(juego, req)) {
+            juegos.putIfAbsent(juego.getId(), juego);
+        }
+    }
+
+    private String completarMetadatos(Long idUsuario, List<Juego> incompletos) {
+        if (incompletos.isEmpty() || !geminiService.isConfigured()) return null;
+
+        int tokensUsados = consumoIaDao.bloquearYConsultarTokensHoy(idUsuario);
+        if (tokensUsados >= limiteTokensDiario) {
+            return "Se alcanzó el límite diario de IA; prueba de nuevo mañana o quita un filtro.";
+        }
+
+        try {
+            List<GeminiService.JuegoParaEnriquecer> juegos = incompletos.stream()
+                    .map(juego -> new GeminiService.JuegoParaEnriquecer(juego.getId(), juego.getNombre()))
+                    .toList();
+            GeminiService.Enriquecimiento enriquecimiento = geminiService.completarMetadatos(juegos);
+            consumoIaDao.registrarUso(idUsuario, enriquecimiento.tokens());
+
+            Map<Long, GeminiService.MetadatosJuego> metadatos = new LinkedHashMap<>();
+            enriquecimiento.juegos().forEach(item -> metadatos.put(item.juegoId(), item));
+            for (Juego juego : incompletos) {
+                GeminiService.MetadatosJuego datos = metadatos.get(juego.getId());
+                if (datos == null) continue;
+
+                boolean actualizado = false;
+                if (juego.getPlataformas().isEmpty() && !datos.plataformas().isEmpty()) {
+                    juego.setPlataformas(datos.plataformas());
+                    actualizado = true;
+                }
+                if (juego.getEtiquetas().isEmpty() && !datos.generos().isEmpty()) {
+                    juego.setEtiquetas(datos.generos());
+                    actualizado = true;
+                }
+                if (actualizado) {
+                    juego.setUltimaActualizacion(java.time.Instant.now());
+                    juegoDao.saveOrUpdate(juego);
+                }
+            }
+
+            if (enriquecimiento.tokens() > limiteTokensDiario - tokensUsados) {
+                return "La petición alcanzó el límite diario de IA; prueba de nuevo mañana o quita un filtro.";
+            }
+            return null;
         } catch (GeminiService.GeminiException | RestClientException e) {
             String causa = e instanceof RestClientResponseException responseException
                     ? "HTTP " + responseException.getStatusCode()
                     : e.getClass().getSimpleName();
-            log.warn("Gemini no pudo generar recomendaciones; se usará la selección local ({})", causa);
-            return new RecomendacionResponse(
-                    recomendacionesLocales(pendientesValidos, noEnBiblioteca, tiempo, req),
-                    "Gemini no está disponible; se muestran recomendaciones locales.", "local");
+            log.warn("Los proveedores de IA no pudieron completar metadatos de juegos ({})", causa);
+            return "La IA no pudo completar los metadatos ahora; prueba de nuevo o quita un filtro.";
         }
     }
 

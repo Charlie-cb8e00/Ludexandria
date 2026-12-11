@@ -21,7 +21,7 @@ export default function Home() {
 
                 <Link to="/buscar" className="tile">
                     <strong>Buscar juegos</strong>
-                    <span>Catálogo con datos de RAWG</span>
+                    <span>Busca en Steam y amplía el catálogo con Gemini</span>
                 </Link>
 
                 <Link to="/asistente" className="tile">

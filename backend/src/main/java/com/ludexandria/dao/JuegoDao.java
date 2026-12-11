@@ -26,6 +26,8 @@ public class JuegoDao {
         j.setId(rs.getLong("id"));
         long igdb = rs.getLong("igdb_id");
         if (!rs.wasNull()) j.setIgdbId(igdb);
+        long steamAppId = rs.getLong("steam_app_id");
+        if (!rs.wasNull()) j.setSteamAppId(steamAppId);
         j.setNombre(rs.getString("nombre"));
         j.setResumen(rs.getString("resumen"));
         Date d = rs.getDate("fecha_salida");
@@ -102,8 +104,31 @@ public class JuegoDao {
         return juegos;
     }
 
+    public List<Juego> findMissingMetadata(int limit) {
+        int boundedLimit = Math.min(Math.max(limit, 0), 1000);
+        if (boundedLimit == 0) return List.of();
+        List<Juego> juegos = jdbc.query("""
+                SELECT j.* FROM juego j
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM juego_plataforma p WHERE p.id_juego = j.id
+                ) OR NOT EXISTS (
+                    SELECT 1 FROM juego_etiqueta e WHERE e.id_juego = j.id
+                )
+                ORDER BY CASE WHEN j.nota_igdb IS NULL THEN 1 ELSE 0 END,
+                         j.nota_igdb DESC, j.id
+                LIMIT ?
+                """, mapper, boundedLimit);
+        cargarMetadatos(juegos);
+        return juegos;
+    }
+
     public Optional<Juego> findByIgdbId(Long igdbId) {
         var list = jdbc.query("SELECT * FROM juego WHERE igdb_id = ?", mapper, igdbId);
+        return list.stream().findFirst();
+    }
+
+    public Optional<Juego> findBySteamAppId(Long steamAppId) {
+        var list = jdbc.query("SELECT * FROM juego WHERE steam_app_id = ?", mapper, steamAppId);
         return list.stream().findFirst();
     }
 
@@ -111,12 +136,13 @@ public class JuegoDao {
     public List<Juego> insertAll(List<Juego> juegos) {
         if (juegos.isEmpty()) return List.of();
         // Inserta todos los títulos en una sola consulta para reducir viajes a MySQL.
-        String values = String.join(",", Collections.nCopies(juegos.size(), "(?,?,?,?,?,?,?,?)"));
-        String sql = "INSERT INTO juego (igdb_id, nombre, resumen, fecha_salida, nota_igdb, "
+        String values = String.join(",", Collections.nCopies(juegos.size(), "(?,?,?,?,?,?,?,?,?)"));
+        String sql = "INSERT INTO juego (igdb_id, steam_app_id, nombre, resumen, fecha_salida, nota_igdb, "
                 + "duracion_minutos, url_portada, ultima_actualizacion) VALUES " + values;
-        List<Object> parameters = new ArrayList<>(juegos.size() * 8);
+        List<Object> parameters = new ArrayList<>(juegos.size() * 9);
         for (Juego juego : juegos) {
             parameters.add(juego.getIgdbId());
+            parameters.add(juego.getSteamAppId());
             parameters.add(juego.getNombre());
             parameters.add(juego.getResumen());
             parameters.add(juego.getFechaSalida());
@@ -149,8 +175,8 @@ public class JuegoDao {
     @Transactional
     public Juego insert(Juego j) {
         jdbc.update(
-            "INSERT INTO juego (igdb_id, nombre, resumen, fecha_salida, nota_igdb, duracion_minutos, url_portada, ultima_actualizacion) VALUES (?,?,?,?,?,?,?,?)",
-            j.getIgdbId(), j.getNombre(), j.getResumen(),
+            "INSERT INTO juego (igdb_id, steam_app_id, nombre, resumen, fecha_salida, nota_igdb, duracion_minutos, url_portada, ultima_actualizacion) VALUES (?,?,?,?,?,?,?,?,?)",
+            j.getIgdbId(), j.getSteamAppId(), j.getNombre(), j.getResumen(),
             j.getFechaSalida(), j.getNotaIgdb(), j.getDuracionMinutos(),
             j.getUrlPortada(), j.getUltimaActualizacion() == null ? null : Timestamp.from(j.getUltimaActualizacion())
         );
@@ -162,9 +188,12 @@ public class JuegoDao {
 
     @Transactional
     public Juego saveOrUpdate(Juego incoming) {
-        Optional<Juego> cached = incoming.getIgdbId() == null
+        Optional<Juego> cached = incoming.getSteamAppId() == null
                 ? Optional.empty()
-                : findByIgdbId(incoming.getIgdbId());
+                : findBySteamAppId(incoming.getSteamAppId());
+        if (cached.isEmpty() && incoming.getIgdbId() != null) {
+            cached = findByIgdbId(incoming.getIgdbId());
+        }
         if (cached.isEmpty()) {
             cached = findByNombreExacto(incoming.getNombre());
         }
@@ -175,6 +204,9 @@ public class JuegoDao {
         Juego juego = cached.get();
         if (juego.getIgdbId() == null && incoming.getIgdbId() != null) {
             juego.setIgdbId(incoming.getIgdbId());
+        }
+        if (juego.getSteamAppId() == null && incoming.getSteamAppId() != null) {
+            juego.setSteamAppId(incoming.getSteamAppId());
         }
         if (incoming.getResumen() != null && !incoming.getResumen().isBlank()) {
             juego.setResumen(incoming.getResumen());
@@ -246,14 +278,22 @@ public class JuegoDao {
     public void update(Juego j) {
         jdbc.update(
             """
-            UPDATE juego SET igdb_id=?, nombre=?, resumen=?, fecha_salida=?, nota_igdb=?,
+            UPDATE juego SET igdb_id=?, steam_app_id=?, nombre=?, resumen=?, fecha_salida=?, nota_igdb=?,
               duracion_minutos=?, url_portada=?, ultima_actualizacion=?
             WHERE id=?
             """,
-            j.getIgdbId(), j.getNombre(), j.getResumen(), j.getFechaSalida(), j.getNotaIgdb(),
+            j.getIgdbId(), j.getSteamAppId(), j.getNombre(), j.getResumen(), j.getFechaSalida(), j.getNotaIgdb(),
             j.getDuracionMinutos(), j.getUrlPortada(),
             j.getUltimaActualizacion() == null ? null : Timestamp.from(j.getUltimaActualizacion()),
             j.getId()
         );
+    }
+
+    @Transactional
+    public void actualizarMetadatos(Long idJuego, List<String> plataformas, List<String> etiquetas) {
+        Juego metadatos = new Juego();
+        metadatos.setPlataformas(plataformas);
+        metadatos.setEtiquetas(etiquetas);
+        guardarMetadatos(idJuego, metadatos);
     }
 }
