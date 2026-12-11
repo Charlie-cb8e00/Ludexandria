@@ -5,10 +5,9 @@ juegos, añadirlos a tu biblioteca, marcar su estado y guardar una nota personal
 
 ## Empezar en Windows
 
-Necesitas Java 25 o más reciente, Node.js con npm y MySQL 8. El archivo
-`iniciar-ludexandria.bat` busca Maven (y ofrece descargarlo si falta) y arranca los
-dos servidores.
+Necesitas Java 25 LTS o más reciente, Maven, Node.js con npm y MySQL 8.
 
+<<<<<<< HEAD
 1. Inicia MySQL 8 y asegúrate de tener la contraseña de su usuario. MySQL debe
    aceptar conexiones en `localhost:3306`.
 2. Desde la carpeta raíz del proyecto, ejecuta `iniciar-ludexandria.bat` (también
@@ -17,24 +16,46 @@ dos servidores.
    `DATABASE_PASSWORD` con la contraseña de MySQL y pega tu clave copiada después de
    `GEMINI_API_KEY=`. Deja `JWT_SECRET` vacío: el script genera uno automáticamente.
    Guarda el archivo y cierra el Bloc de notas para continuar.
-4. Opcionalmente, configura `VERCEL_API_KEY` en `backend\.env` para usar Vercel AI
-   Gateway como respaldo si Gemini falla. El script inicia el backend y el frontend y abre <http://localhost:5173>. Deja
+4. El script inicia el backend y el frontend y abre <http://localhost:5173>. Deja
    abiertas sus dos ventanas de consola mientras uses la aplicación; ciérralas para
    detenerla.
 
-`backend\.env` es local y está excluido de Git. No pegues claves de IA en el frontend ni
-las compartas. Gemini es el proveedor principal; Vercel AI Gateway es opcional como
-respaldo. Al arrancar, la app intenta completar hasta 80 juegos sin metadatos en dos
-lotes; las búsquedas y recomendaciones posteriores también pueden llamar a la IA.
+`backend\.env` es local y está excluido de Git. No pegues la clave de Gemini en el
+frontend ni la compartas; Gemini se usa para las recomendaciones y, sin clave, la
+aplicación conserva su recomendador local.
+=======
+1. Inicia MySQL 8 y asegúrate de que el usuario configurado puede crear/usar la base
+   de datos `ludexandria`.
+2. Desde una terminal PowerShell, configura `DATABASE_PASSWORD` y un `JWT_SECRET`
+   privado de al menos 32 caracteres. Para producción, usa el perfil `prod` y define
+   también `DATABASE_URL`, `DATABASE_USERNAME` y `CORS_ALLOWED_ORIGINS`. Puedes
+   consultar las variables en [backend/.env.example](./backend/.env.example); Spring
+   Boot no carga ese archivo automáticamente.
+3. Abre una terminal en `backend` y ejecuta:
 
-Para arrancar manualmente o configurar producción, consulta las instrucciones de
-[backend](./backend/README.md) y [frontend](./frontend/README.md). Spring Boot no
-carga archivos `.env` por sí solo; el `.bat` carga sus valores al iniciar el backend.
-Las tablas que falten se crean al iniciar.
+   ```powershell
+   $env:DATABASE_PASSWORD = Read-Host "Contraseña de MySQL"
+   $env:JWT_SECRET = Read-Host "JWT_SECRET (32 caracteres o más)"
+   mvn spring-boot:run
+   ```
+>>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
+
+   Para producción: `$env:SPRING_PROFILES_ACTIVE = "prod"` antes de arrancar.
+   Las tablas que falten se crean al iniciar el backend.
+4. Abre otra terminal en `frontend` y ejecuta:
+
+   ```powershell
+   Copy-Item .env.example .env.local
+   npm ci
+   npm run dev
+   ```
+
+5. Abre <http://localhost:5173> y crea una cuenta.
 
 El backend escucha en <http://localhost:8081>. Para configurar contraseñas y
 fuentes externas, consulta [la guía del backend](./backend/README.md).
-La clave de Gemini se configura únicamente como variable de entorno del backend.
+Las claves opcionales de Gemini y RAWG se configuran únicamente como variables de
+entorno del backend.
 En «Buscar juegos» puedes buscar por una parte del nombre y añadir los resultados
 de Steam a tu biblioteca. En «Mi biblioteca», usa «Exportar biblioteca a CSV» para
 descargar todos tus juegos.
@@ -71,15 +92,19 @@ Cada parte tiene una guía propia: [frontend](./frontend/README.md) y
 
 ## Catálogos externos
 
-- **Steam:** al arrancar el backend importa en segundo plano su lista completa de apps
-  (IDs y nombres), por lotes; no requiere clave. Steam también incluye DLC y software, y
-  esa lista no proporciona géneros, plataformas ni descripciones. La lista se actualiza
-  cada 30 días cuando se inicia el backend.
+- **Steam:** búsquedas y portadas; no requiere una clave, pero sí conexión a Internet.
+- **RAWG:** opcional. Para usarlo, configura `RAWG_API_KEY` como explica la guía del
+  backend. No requiere una cuenta de Twitch.
 - **Wikipedia:** aporta información e imágenes adicionales a algunas fichas.
-- **Gemini y Vercel AI Gateway:** configura `GEMINI_API_KEY` como proveedor principal y,
-  opcionalmente, `VERCEL_API_KEY` para respaldo. La IA amplía la búsqueda del catálogo,
-  completa metadatos y ordena recomendaciones; sus metadatos pueden ser inexactos. Steam
-  y el catálogo local siguen disponibles cuando ambos proveedores fallan o no están configurados.
+<<<<<<< HEAD
+- **Gemini:** opcional; configura `GEMINI_API_KEY` sólo en el backend para ampliar la
+  búsqueda del catálogo y ordenar recomendaciones por tiempo, plataforma y ánimo. Los
+  metadatos de búsqueda son generados por IA y pueden ser inexactos; Steam y el catálogo
+  local siguen disponibles sin la clave.
+=======
+- **Gemini:** opcional; configura `GEMINI_API_KEY` sólo en el backend para ordenar
+  recomendaciones por tiempo, plataforma y ánimo. Sin clave, se usa el recomendador local.
+>>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
 
 ## Comprobar cambios
 

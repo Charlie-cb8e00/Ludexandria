@@ -16,7 +16,7 @@ vi.mock("../components/GameCard", () => ({
 describe("Search", () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        api.get.mockResolvedValueOnce({ data: { steam: true, gemini: true } });
+        api.get.mockResolvedValueOnce({ data: { steam: true, rawg: false } });
     });
 
     it("carga y concatena los resultados paginados", async () => {
@@ -39,7 +39,6 @@ describe("Search", () => {
             });
         render(<MemoryRouter><Search /></MemoryRouter>);
 
-        expect(await screen.findByText(/Gemini: configurado/)).toBeInTheDocument();
         fireEvent.change(screen.getByLabelText("Nombre del juego"), { target: { value: "Hades" } });
         fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
 

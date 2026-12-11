@@ -33,7 +33,7 @@ copy "backend\.env.example" "backend\.env" >nul
 echo.
 echo Se ha creado backend\.env a partir de .env.example.
 echo Se va a abrir el Bloc de notas. Escribe DATABASE_PASSWORD (la contrasena de tu MySQL)
-echo GEMINI_API_KEY y, opcionalmente, VERCEL_API_KEY como respaldo. Guarda el archivo y cierra el Bloc de notas.
+echo y, si quieres usar la IA, GEMINI_API_KEY. Guarda el archivo y cierra el Bloc de notas.
 echo (JWT_SECRET se genera solo si lo dejas vacio.)
 notepad "backend\.env"
 

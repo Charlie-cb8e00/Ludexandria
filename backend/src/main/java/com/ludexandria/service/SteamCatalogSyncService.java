@@ -23,8 +23,8 @@ public class SteamCatalogSyncService {
         this.steamAppCatalogClient = steamAppCatalogClient;
     }
 
-    public CompletableFuture<Void> iniciarEnSegundoPlano() {
-        return CompletableFuture.runAsync(this::sincronizar)
+    public void iniciarEnSegundoPlano() {
+        CompletableFuture.runAsync(this::sincronizar)
                 .whenComplete((ignored, failure) -> {
                     if (failure != null) {
                         Throwable cause = failure instanceof CompletionException && failure.getCause() != null

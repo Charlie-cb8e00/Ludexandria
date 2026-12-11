@@ -1,18 +1,11 @@
 package com.ludexandria.service;
 
-import com.ludexandria.dao.ConsumoIaDao;
 import com.ludexandria.dao.JuegoDao;
 import com.ludexandria.dto.JuegoSearchResponse;
 import com.ludexandria.exception.ApiException;
 import com.ludexandria.model.Juego;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestClientResponseException;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -21,50 +14,49 @@ import java.util.Map;
 
 @Service
 public class JuegoService {
-    private static final Logger log = LoggerFactory.getLogger(JuegoService.class);
     private final JuegoDao juegoDao;
-    private final GeminiService geminiService;
+    private final RawgService rawgService;
     private final SteamService steamService;
-    private final ConsumoIaDao consumoIaDao;
-    private final int limiteTokensDiario;
 
+<<<<<<< HEAD
     public JuegoService(JuegoDao juegoDao, GeminiService geminiService, SteamService steamService,
                         ConsumoIaDao consumoIaDao,
-                        @Value("${app.gemini.daily-token-limit:2000000}") int limiteTokensDiario) {
+                        @Value("${app.gemini.daily-token-limit:20000}") int limiteTokensDiario) {
+=======
+    public JuegoService(JuegoDao juegoDao, RawgService rawgService, SteamService steamService) {
+>>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
         this.juegoDao = juegoDao;
-        this.geminiService = geminiService;
+        this.rawgService = rawgService;
         this.steamService = steamService;
-        this.consumoIaDao = consumoIaDao;
-        this.limiteTokensDiario = limiteTokensDiario;
     }
 
-    public List<Juego> buscar(Long idUsuario, String q, int page, int size) {
-        return buscarCatalogo(idUsuario, q, page, size).juegos();
+    public List<Juego> buscar(String q, int page, int size) {
+        return buscarCatalogo(q, page, size).juegos();
     }
 
-    @Transactional
-    public JuegoSearchResponse buscarCatalogo(Long idUsuario, String q, int page, int size) {
+    public JuegoSearchResponse buscarCatalogo(String q, int page, int size) {
         int pagina = Math.max(page, 0);
         int limit = Math.min(Math.max(size, 1), 50);
         long offset = (long) pagina * limit;
         List<String> advertencias = new ArrayList<>();
         if (q != null && !q.isBlank() && pagina == 0) {
-            ProviderSearchResult resultadosGemini = buscarConGemini(idUsuario, q, limit);
+            ProviderSearchResult resultadosRawg = rawgService.buscar(q, limit);
             ProviderSearchResult resultadosSteam = steamService.buscar(q, limit);
-            if (resultadosGemini.advertencia() != null) advertencias.add(resultadosGemini.advertencia());
+            if (resultadosRawg.advertencia() != null) advertencias.add(resultadosRawg.advertencia());
             if (resultadosSteam.advertencia() != null) advertencias.add(resultadosSteam.advertencia());
         }
         List<Juego> juegos = juegoDao.search(q, limit, offset);
         return new JuegoSearchResponse(juegos, advertencias, pagina, limit, juegoDao.countSearch(q));
     }
 
+<<<<<<< HEAD
     private ProviderSearchResult buscarConGemini(Long idUsuario, String q, int limit) {
         if (!geminiService.isConfigured()) return ProviderSearchResult.sinResultados();
 
         int tokensUsados = consumoIaDao.bloquearYConsultarTokensHoy(idUsuario);
         if (tokensUsados >= limiteTokensDiario) {
             return new ProviderSearchResult(List.of(),
-                    "Has alcanzado el límite diario de IA; se muestran Steam y el catálogo local.");
+                    "Has alcanzado el límite diario de Gemini; se muestran Steam y el catálogo local.");
         }
 
         try {
@@ -85,18 +77,18 @@ public class JuegoService {
             String causa = e instanceof RestClientResponseException responseException
                     ? "HTTP " + responseException.getStatusCode()
                     : e.getClass().getSimpleName();
-            log.warn("Gemini y Vercel no pudieron buscar juegos; se continuará con los resultados locales y Steam ({})",
-                    causa);
+            log.warn("Gemini no pudo buscar juegos; se continuará con los resultados locales y Steam ({})", causa);
             return new ProviderSearchResult(List.of(),
-                    "La IA no está disponible; se muestran Steam y el catálogo local.");
+                    "Gemini no está disponible; se muestran Steam y el catálogo local.");
         }
     }
 
     public Map<String, Boolean> fuentes() {
-        return Map.of(
-                "steam", true,
-                "gemini", geminiService.isGeminiConfigured(),
-                "vercel", geminiService.isVercelConfigured());
+        return Map.of("steam", true, "gemini", geminiService.isConfigured());
+=======
+    public Map<String, Boolean> fuentes() {
+        return Map.of("steam", true, "rawg", rawgService.isConfigured());
+>>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
     }
 
     public Juego porId(Long id) {
