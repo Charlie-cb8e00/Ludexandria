@@ -181,6 +181,7 @@ public class RecomendacionService {
             return new RecomendacionResponse(
                     recomendacionesLocales(pendientesValidos, noEnBiblioteca, tiempo, req),
                     "Gemini no está disponible; se muestran recomendaciones locales.", "local");
+                    "Gemini no está disponible; se muestran recomendaciones locales.", "local");
         }
     }
 
