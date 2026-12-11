@@ -1,13 +1,19 @@
 package com.ludexandria.controller;
 
+import com.ludexandria.dao.ArchivoDao;
 import com.ludexandria.dto.BibliotecaRequest;
+import com.ludexandria.dto.PageResponse;
 import com.ludexandria.model.BibliotecaItem;
 import com.ludexandria.service.BibliotecaService;
 import jakarta.validation.Valid;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -15,9 +21,11 @@ import java.util.Map;
 @RequestMapping("/api/biblioteca")
 public class BibliotecaController {
     private final BibliotecaService bibliotecaService;
+    private final ArchivoDao archivoDao;
 
-    public BibliotecaController(BibliotecaService bibliotecaService) {
+    public BibliotecaController(BibliotecaService bibliotecaService, ArchivoDao archivoDao) {
         this.bibliotecaService = bibliotecaService;
+        this.archivoDao = archivoDao;
     }
 
     private Long uid(Authentication auth) {
@@ -29,6 +37,28 @@ public class BibliotecaController {
             Authentication auth,
             @RequestParam(required = false) String estado) {
         return bibliotecaService.listar(uid(auth), estado);
+    }
+
+    @GetMapping("/exportar")
+    public ResponseEntity<byte[]> exportar(Authentication auth) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(new MediaType("text", "csv", StandardCharsets.UTF_8));
+        headers.setContentDisposition(ContentDisposition.attachment()
+                .filename("ludexandria-biblioteca.csv", StandardCharsets.UTF_8)
+                .build());
+        return ResponseEntity.ok()
+                .headers(headers)
+                .body(archivoDao.exportarCsv(bibliotecaService.listar(uid(auth), null))
+                        .getBytes(StandardCharsets.UTF_8));
+    }
+
+    @GetMapping("/pagina")
+    public PageResponse<BibliotecaItem> pagina(
+            Authentication auth,
+            @RequestParam(required = false) String estado,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "12") int size) {
+        return bibliotecaService.pagina(uid(auth), estado, page, size);
     }
 
     @GetMapping("/juego/{idJuego}")

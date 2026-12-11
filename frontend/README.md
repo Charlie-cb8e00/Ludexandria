@@ -13,13 +13,14 @@ npm run dev
 ```
 
 Abre <http://localhost:5173>. El backend debe estar activo en
-<http://localhost:8080>.
+<http://localhost:8081>.
 
 ## Comandos útiles
 
 | Comando | Para qué sirve |
 |---|---|
 | `npm run dev` | Inicia la app para trabajar en local |
+| `npm test` | Ejecuta pruebas automatizadas de interfaz |
 | `npm run lint` | Busca errores de estilo y problemas comunes |
 | `npm run build` | Prepara los archivos para publicar |
 | `npm run preview` | Muestra la versión preparada para publicar |
@@ -33,17 +34,25 @@ Abre <http://localhost:5173>. El backend debe estar activo en
 - `src/index.css` y `src/App.css`: estilos.
 - `public`: imágenes y archivos servidos tal cual.
 
+Para apuntar a otro backend, define `VITE_API_BASE_URL` antes de compilar; por
+ejemplo, `https://api.ejemplo.com/api`. Si no se define, se usa
+`http://localhost:8081/api`. Puedes copiar `.env.example` como `.env.local` para
+configurar la dirección en desarrollo.
+
 Para entender una petición, busca la pantalla que la inicia y sigue la llamada a
 `api.get`, `api.post` o `api.put`. El cliente añade el token automáticamente.
 La dirección de la API está al principio de `src/api/client.js`; por defecto es
-`http://localhost:8080/api`.
+`http://localhost:8081/api`.
+
+Para comprobar la interfaz, ejecuta `npm test`; `npm run lint` revisa el código y
+`npm run build` prepara los archivos para publicar.
 
 ## Pantallas
 
 `/login`, `/register`, `/`, `/buscar`, `/biblioteca`, `/juegos/:id`, `/importar`,
 `/asistente`, `/perfil` y `/admin`.
 
-La búsqueda usa Steam y, si está configurado, IGDB. Las fichas pueden consultar
+La búsqueda usa Steam y, si está configurado, RAWG. Las fichas pueden consultar
 Wikipedia para completar la información. No se descargan catálogos completos.
 
 ## Pendiente y mejoras futuras
@@ -52,40 +61,26 @@ Wikipedia para completar la información. No se descargan catálogos completos.
 
 - La búsqueda consulta juegos cuando alguien los busca; no descarga todo el catálogo
   de Steam ni de otros servicios. GOG todavía no está integrado.
-- IGDB es opcional y necesita las credenciales de Twitch indicadas en la guía del
-  backend. Las portadas remotas dependen de que Steam o IGDB estén accesibles desde
-  la red del usuario; si una imagen falla, se muestra una imagen de reemplazo.
-- El asistente actual no usa un modelo de IA: recomienda hasta cinco juegos
-  pendientes según el tiempo y la duración conocida. El ánimo y la plataforma que
-  se escriben solo aparecen en el motivo; todavía no cambian la selección.
-- No hay pruebas automatizadas propias del frontend. Por ahora se puede comprobar
-  el código con `npm run lint` y crear una compilación con `npm run build`.
+- RAWG es opcional y necesita una clave de API indicada en la guía del backend; no
+  requiere Twitch. Las portadas remotas dependen de que Steam o RAWG estén accesibles desde
+  la red del usuario; si falta una portada o falla al cargar, se muestra
+  `public/cover-placeholder.svg`.
+- El asistente combina juegos pendientes o en curso con juegos del catálogo local que aún no
+  tiene, hasta cinco recomendaciones. La plataforma se filtra estrictamente y el ánimo
+  se contrasta con los géneros y etiquetas guardados desde RAWG/Steam. Si faltan esos metadatos,
+  el asistente avisa y no muestra resultados sin verificar. Para actualizar juegos ya
+  guardados, configura RAWG en el backend y vuelve a buscarlos. Gemini es opcional; el
+  modo local aplica los mismos filtros.
 
 ### Optimizaciones que podemos abordar después
 
-1. Añadir pruebas de interfaz para iniciar sesión, importar CSV, guardar juegos y
-   mostrar errores de carga o de imágenes.
-2. Incorporar paginación en el servidor para bibliotecas y búsquedas grandes, y
-   cargar más resultados solo cuando la persona los solicite.
-3. Medir las consultas lentas y añadir índices en la base de datos solo donde las
+1. Ampliar las pruebas de interfaz para verificar errores de carga y reemplazo de
+   portadas que no estén disponibles.
+2. Medir las consultas lentas y añadir índices en la base de datos solo donde las
    mediciones demuestren que hacen falta.
-4. Mejorar la accesibilidad con navegación por teclado, etiquetas claras y
-   comprobaciones de contraste.
-5. Añadir límites y mensajes claros cuando un proveedor externo tarde demasiado
-   o no esté disponible.
+3. Completar la revisión de accesibilidad y comprobar el contraste de colores.
 
-### Plan para integrar Gemini
-
-Cuando tengamos una clave de Gemini:
-
-1. Guardarla en el backend como variable de entorno (por ejemplo,
-   `GEMINI_API_KEY`); nunca incluirla en React, en este README ni en el repositorio.
-2. Hacer que el backend llame a Gemini. El navegador debe seguir llamando a nuestra
-   API, para proteger la clave y poder controlar errores y tiempos de espera.
-3. Enviar solo la información necesaria para recomendar —por ejemplo, los juegos
-   pendientes y las preferencias indicadas— y no enviar datos personales.
-4. Pedir una respuesta estructurada, comprobar en el backend que los juegos
-   recomendados pertenecen a la biblioteca del usuario y mostrar un mensaje útil si
-   Gemini no responde.
-5. Mantener una alternativa local para que el asistente siga funcionando si la API
-   no está configurada o no está disponible, y probar ambos caminos con tests.
+La clave de Gemini se configura sólo en el backend; no la incluyas en el frontend ni
+en archivos versionados. El backend envía preferencias y datos mínimos del catálogo,
+valida que las selecciones de Gemini pertenezcan a los juegos permitidos y mantiene
+una alternativa local si la API no está disponible.

@@ -2,45 +2,48 @@ import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import profileIcon from "../assets/profile-icon.png";
 import ThemeSelector from "./ThemeSelector";
+import { useAuth } from "../context/useAuth";
 
 export default function Navbar() {
-    const [menuOpen, setMenuOpen] = useState(false);
     const navigate = useNavigate();
-    const token = localStorage.getItem("token");
+    const { token, user, signOut } = useAuth();
+    const [menuOpen, setMenuOpen] = useState(false);
+    const isAdmin = token && user?.rol === "ADMIN";
 
     function logout() {
-        localStorage.removeItem("token");
+        signOut();
+        setMenuOpen(false);
         navigate("/login");
     }
 
-    function closeMenu() {
-        setMenuOpen(false);
-    }
-
     return (
-        <nav className="navbar">
+        <nav className="navbar" aria-label="Navegación principal">
             <Link to="/" className="navbar__brand">Ludexandria</Link>
             {token && (
                 <>
-                    <div className={`navbar__links${menuOpen ? " navbar__links--open" : ""}`} id="main-navigation">
-                        <NavLink end to="/" onClick={closeMenu}>Inicio</NavLink>
-                        <NavLink to="/buscar" onClick={closeMenu}>Buscar</NavLink>
-                        <NavLink to="/biblioteca" onClick={closeMenu}>Biblioteca</NavLink>
-                        <NavLink to="/asistente" onClick={closeMenu}>Asistente IA</NavLink>
-                        <NavLink to="/importar" onClick={closeMenu}>Importar CSV</NavLink>
-                    </div>
                     <button
                         type="button"
                         className="navbar__menu-toggle"
-                        aria-label={menuOpen ? "Cerrar menú de navegación" : "Abrir menú de navegación"}
+                        aria-label={menuOpen ? "Cerrar navegación" : "Abrir navegación"}
                         aria-expanded={menuOpen}
-                        aria-controls="main-navigation"
-                        onClick={() => setMenuOpen((isOpen) => !isOpen)}
+                        aria-controls="primary-navigation"
+                        onClick={() => setMenuOpen((open) => !open)}
                     >
                         <span aria-hidden="true" />
                         <span aria-hidden="true" />
                         <span aria-hidden="true" />
                     </button>
+                    <div
+                        id="primary-navigation"
+                        className={`navbar__links${menuOpen ? " navbar__links--open" : ""}`}
+                    >
+                        <NavLink end to="/" onClick={() => setMenuOpen(false)}>Inicio</NavLink>
+                        <NavLink to="/buscar" onClick={() => setMenuOpen(false)}>Buscar</NavLink>
+                        <NavLink to="/biblioteca" onClick={() => setMenuOpen(false)}>Biblioteca</NavLink>
+                        <NavLink to="/asistente" onClick={() => setMenuOpen(false)}>Recomendaciones</NavLink>
+                        <NavLink to="/importar" onClick={() => setMenuOpen(false)}>Importar CSV</NavLink>
+                        {isAdmin && <NavLink to="/admin" onClick={() => setMenuOpen(false)}>Administración</NavLink>}
+                    </div>
                 </>
             )}
             <div className="navbar__actions">

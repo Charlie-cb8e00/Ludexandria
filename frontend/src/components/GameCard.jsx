@@ -1,28 +1,27 @@
 import { Link } from "react-router-dom";
+import { COVER_PLACEHOLDER } from "../constants/covers";
 
-const COVER_PLACEHOLDER = "/cover-placeholder.svg";
-
-export default function GameCard({ juego, bibliotecaItem }) {
-    // Las portadas de IGDB se reducen en las tarjetas; la ficha conserva la imagen completa.
+export default function GameCard({ juego, bibliotecaItem, motivo, children, compact = false }) {
+    // Las portadas de RAWG se reducen en las tarjetas; la ficha conserva la imagen completa.
     const portadaTarjeta = juego.urlPortada?.replace("/t_cover_big/", "/t_cover_small/");
     const steamCoverPath = portadaTarjeta?.match(
         /^(https:\/\/[^/]+\/steam\/apps\/\d+)\/library_600x900\.jpg$/,
     )?.[1];
     const portadaAlternativa = steamCoverPath ? `${steamCoverPath}/header.jpg` : null;
+    const cardWidth = compact ? 140 : 180;
 
-    return (
-        <Link to={`/juegos/${juego.id}`} style={{ textDecoration: "none", color: "inherit" }}>
-            <article className="game-card" data-status={bibliotecaItem?.estado} style={{ width: 180 }}>
+    const contenido = (
+        <>
                 <img
                     key={portadaTarjeta || COVER_PLACEHOLDER}
                     src={portadaTarjeta || COVER_PLACEHOLDER}
                     alt={juego.nombre}
                     className="game-card__cover"
-                    width="180"
-                    height="240"
-                    loading="lazy"
+                    width={cardWidth}
+                    height={Math.round(cardWidth * 4 / 3)}
+                    loading={portadaTarjeta ? "lazy" : "eager"}
                     decoding="async"
-                    fetchPriority="low"
+                    fetchPriority={portadaTarjeta ? "low" : "auto"}
                     referrerPolicy="no-referrer"
                     onError={(event) => {
                         const image = event.currentTarget;
@@ -38,6 +37,12 @@ export default function GameCard({ juego, bibliotecaItem }) {
                 <div className="game-card__body">
                     <strong className="game-card__title">{juego.nombre}</strong>
                     {juego.notaIgdb != null && <p className="game-card__score">★ {juego.notaIgdb}</p>}
+                    {motivo && (
+                        <div className="game-card__recommendation-reason">
+                            <strong>Razón para escoger</strong>
+                            <p>{motivo}</p>
+                        </div>
+                    )}
                     {bibliotecaItem && (
                         <div className="game-card__library-meta">
                             <span><strong>Estado:</strong> {bibliotecaItem.estado}</span>
@@ -46,7 +51,22 @@ export default function GameCard({ juego, bibliotecaItem }) {
                         </div>
                     )}
                 </div>
-            </article>
-        </Link>
+        </>
     );
+    const card = (
+        <article className="game-card" data-status={bibliotecaItem?.estado} style={{ width: cardWidth }}>
+            {children ? (
+                <>
+                    <Link to={`/juegos/${juego.id}`} className="game-card__link">
+                        {contenido}
+                    </Link>
+                    <div className="game-card__actions">{children}</div>
+                </>
+            ) : contenido}
+        </article>
+    );
+
+    return children
+        ? card
+        : <Link to={`/juegos/${juego.id}`} style={{ textDecoration: "none", color: "inherit" }}>{card}</Link>;
 }

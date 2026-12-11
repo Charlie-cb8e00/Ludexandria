@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../api/client";
+import { useAuth } from "../context/useAuth";
 
 export default function Register() {
     const [email, setEmail] = useState("");
@@ -9,6 +10,7 @@ export default function Register() {
     const [error, setError] = useState("");
     const [ok, setOk] = useState(false);
     const navigate = useNavigate();
+    const { signIn } = useAuth();
 
     async function handleSubmit(e) {
         e.preventDefault();
@@ -22,7 +24,11 @@ export default function Register() {
 
         try {
             const { data } = await api.post("/auth/registro", { email, password, nombre });
-            localStorage.setItem("token", data.token);
+            if (typeof data?.token !== "string" || !data.token.trim()) {
+                setError("El servidor no devolvió una sesión válida.");
+                return;
+            }
+            signIn(data);
             setOk(true);
             setTimeout(() => navigate("/"), 800);
         } catch (err) {

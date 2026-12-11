@@ -3,6 +3,7 @@ package com.ludexandria.service;
 import com.ludexandria.dao.BibliotecaDao;
 import com.ludexandria.dao.JuegoDao;
 import com.ludexandria.dto.BibliotecaRequest;
+import com.ludexandria.dto.PageResponse;
 import com.ludexandria.exception.ApiException;
 import com.ludexandria.model.BibliotecaItem;
 import com.ludexandria.model.Juego;
@@ -91,6 +92,20 @@ public class BibliotecaService {
 
     public List<BibliotecaItem> listar(Long idUsuario, String estado) {
         List<BibliotecaItem> items = bibliotecaDao.findByUsuario(idUsuario, estado);
+        completarPortadas(items);
+        return items;
+    }
+
+    public PageResponse<BibliotecaItem> pagina(Long idUsuario, String estado, int page, int size) {
+        int pagina = Math.max(page, 0);
+        int tamano = Math.min(Math.max(size, 1), 50);
+        List<BibliotecaItem> items = bibliotecaDao.findByUsuario(
+                idUsuario, estado, tamano, (long) pagina * tamano);
+        completarPortadas(items);
+        return PageResponse.of(items, pagina, tamano, bibliotecaDao.countByUsuario(idUsuario, estado));
+    }
+
+    private void completarPortadas(List<BibliotecaItem> items) {
         // Completa portadas antiguas en una sola operación, sin consultar Steam al abrir la página.
         Map<String, String> portadasPorNombre = new LinkedHashMap<>();
         for (JuegoPopular popular : JUEGOS_POPULARES) {
@@ -109,7 +124,6 @@ public class BibliotecaService {
             portadasActualizadas.put(juego.getId(), portada);
         }
         juegoDao.updatePortadas(portadasActualizadas);
-        return items;
     }
 
     public Optional<BibliotecaItem> buscarPorJuego(Long idUsuario, Long idJuego) {
@@ -123,7 +137,29 @@ public class BibliotecaService {
                 .map(BibliotecaItem::getIdJuego)
                 .collect(java.util.stream.Collectors.toSet());
 
-        // Buscar y guardar en grupo evita hacer varias consultas por cada juego.
+        List<Juego> juegosPopulares = asegurarCatalogoPopular();
+        List<BibliotecaItem> nuevasEntradas = new ArrayList<>();
+        int yaExistentes = 0;
+        for (Juego juego : juegosPopulares) {
+            if (!idsEnBiblioteca.add(juego.getId())) {
+                yaExistentes++;
+                continue;
+            }
+
+            BibliotecaItem item = new BibliotecaItem();
+            item.setIdUsuario(idUsuario);
+            item.setIdJuego(juego.getId());
+            item.setEstado("pendiente");
+            item.setHorasJugadas(0.0);
+            nuevasEntradas.add(item);
+        }
+
+        bibliotecaDao.insertAll(nuevasEntradas);
+        return Map.of("anadidos", nuevasEntradas.size(), "yaExistentes", yaExistentes);
+    }
+
+    @Transactional
+    public List<Juego> asegurarCatalogoPopular() {
         List<String> nombres = JUEGOS_POPULARES.stream().map(JuegoPopular::nombre).toList();
         Map<String, Juego> juegosPorNombre = new LinkedHashMap<>();
         for (Juego juego : juegoDao.findByNombres(nombres)) {
@@ -153,25 +189,9 @@ public class BibliotecaService {
         }
         juegoDao.updatePortadas(portadasActualizadas);
 
-        List<BibliotecaItem> nuevasEntradas = new ArrayList<>();
-        int yaExistentes = 0;
-        for (JuegoPopular popular : JUEGOS_POPULARES) {
-            Juego juego = juegosPorNombre.get(normalizar(popular.nombre()));
-            if (!idsEnBiblioteca.add(juego.getId())) {
-                yaExistentes++;
-                continue;
-            }
-
-            BibliotecaItem item = new BibliotecaItem();
-            item.setIdUsuario(idUsuario);
-            item.setIdJuego(juego.getId());
-            item.setEstado("pendiente");
-            item.setHorasJugadas(0.0);
-            nuevasEntradas.add(item);
-        }
-
-        bibliotecaDao.insertAll(nuevasEntradas);
-        return Map.of("anadidos", nuevasEntradas.size(), "yaExistentes", yaExistentes);
+        return JUEGOS_POPULARES.stream()
+                .map(popular -> juegosPorNombre.get(normalizar(popular.nombre())))
+                .toList();
     }
 
     private static String normalizar(String nombre) {

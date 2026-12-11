@@ -2,6 +2,8 @@ package com.ludexandria.model;
 
 import java.time.LocalDate;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Juego {
     private Long id;
@@ -13,6 +15,8 @@ public class Juego {
     private Integer duracionMinutos;
     private String urlPortada;
     private Instant ultimaActualizacion;
+    private List<String> plataformas = new ArrayList<>();
+    private List<String> etiquetas = new ArrayList<>();
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -32,4 +36,12 @@ public class Juego {
     public void setUrlPortada(String urlPortada) { this.urlPortada = urlPortada; }
     public Instant getUltimaActualizacion() { return ultimaActualizacion; }
     public void setUltimaActualizacion(Instant ultimaActualizacion) { this.ultimaActualizacion = ultimaActualizacion; }
+    public List<String> getPlataformas() { return List.copyOf(plataformas); }
+    public void setPlataformas(List<String> plataformas) {
+        this.plataformas = plataformas == null ? new ArrayList<>() : new ArrayList<>(plataformas);
+    }
+    public List<String> getEtiquetas() { return List.copyOf(etiquetas); }
+    public void setEtiquetas(List<String> etiquetas) {
+        this.etiquetas = etiquetas == null ? new ArrayList<>() : new ArrayList<>(etiquetas);
+    }
 }

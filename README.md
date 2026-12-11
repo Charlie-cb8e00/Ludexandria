@@ -5,28 +5,42 @@ juegos, añadirlos a tu biblioteca, marcar su estado y guardar una nota personal
 
 ## Empezar en Windows
 
-Necesitas Java 17 o más reciente, Maven, Node.js con npm y MySQL 8.
+Necesitas Java 25 LTS o más reciente, Maven, Node.js con npm y MySQL 8.
 
-1. Inicia el servidor de MySQL. En una instalación local se usan `root` y `root`;
-   la base de datos `ludexandria` y sus tablas se crean al arrancar el backend.
-2. Abre una terminal en la carpeta `backend` y ejecuta:
+1. Inicia MySQL 8 y asegúrate de que el usuario configurado puede crear/usar la base
+   de datos `ludexandria`.
+2. Desde una terminal PowerShell, configura `DATABASE_PASSWORD` y un `JWT_SECRET`
+   privado de al menos 32 caracteres. Para producción, usa el perfil `prod` y define
+   también `DATABASE_URL`, `DATABASE_USERNAME` y `CORS_ALLOWED_ORIGINS`. Puedes
+   consultar las variables en [backend/.env.example](./backend/.env.example); Spring
+   Boot no carga ese archivo automáticamente.
+3. Abre una terminal en `backend` y ejecuta:
 
    ```powershell
+   $env:DATABASE_PASSWORD = Read-Host "Contraseña de MySQL"
+   $env:JWT_SECRET = Read-Host "JWT_SECRET (32 caracteres o más)"
    mvn spring-boot:run
    ```
 
-3. Abre otra terminal en `frontend` y ejecuta:
+   Para producción: `$env:SPRING_PROFILES_ACTIVE = "prod"` antes de arrancar.
+   Las tablas que falten se crean al iniciar el backend.
+4. Abre otra terminal en `frontend` y ejecuta:
 
    ```powershell
+   Copy-Item .env.example .env.local
    npm ci
    npm run dev
    ```
 
-4. Abre <http://localhost:5173> y crea una cuenta.
+5. Abre <http://localhost:5173> y crea una cuenta.
 
-El backend escucha en <http://localhost:8080>. Para configurar contraseñas y
+El backend escucha en <http://localhost:8081>. Para configurar contraseñas y
 fuentes externas, consulta [la guía del backend](./backend/README.md).
-Los valores `root` y `root` son solo para desarrollo local, no para publicar la app.
+Las claves opcionales de Gemini y RAWG se configuran únicamente como variables de
+entorno del backend.
+En «Buscar juegos» puedes buscar por una parte del nombre y añadir los resultados
+de Steam a tu biblioteca. En «Mi biblioteca», usa «Exportar biblioteca a CSV» para
+descargar todos tus juegos.
 
 ## Cómo se conectan las piezas
 
@@ -61,14 +75,14 @@ Cada parte tiene una guía propia: [frontend](./frontend/README.md) y
 ## Catálogos externos
 
 - **Steam:** búsquedas y portadas; no requiere una clave, pero sí conexión a Internet.
-- **IGDB:** opcional. Para usarlo, configura las credenciales de Twitch que explica
-  la guía del backend.
+- **RAWG:** opcional. Para usarlo, configura `RAWG_API_KEY` como explica la guía del
+  backend. No requiere una cuenta de Twitch.
 - **Wikipedia:** aporta información e imágenes adicionales a algunas fichas.
-- **IA generativa:** todavía no está conectada; las recomendaciones actuales usan
-  los juegos que ya tienes guardados.
+- **Gemini:** opcional; configura `GEMINI_API_KEY` sólo en el backend para ordenar
+  recomendaciones por tiempo, plataforma y ánimo. Sin clave, se usa el recomendador local.
 
 ## Comprobar cambios
 
-Desde `backend`, ejecuta `mvn test`. Desde `frontend`, ejecuta `npm run lint` y
-`npm run build`. Si usas Java 27 y Maven da un error de Byte Buddy, ejecuta
-`mvn test "-Dnet.bytebuddy.experimental=true"`.
+Desde `backend`, ejecuta `mvn test`. Desde `frontend`, ejecuta `npm test`,
+`npm run lint` y `npm run build`. Puedes definir `VITE_API_BASE_URL` para apuntar
+el frontend a una API desplegada.
