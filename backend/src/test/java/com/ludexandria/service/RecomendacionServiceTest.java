@@ -252,6 +252,7 @@ class RecomendacionServiceTest {
 
     @Test
 <<<<<<< HEAD
+<<<<<<< HEAD
     void explicaSiLaClaveDeGeminiEsRechazada() {
         BibliotecaDao bibliotecaDao = mock(BibliotecaDao.class);
         JuegoDao juegoDao = mock(JuegoDao.class);
@@ -277,6 +278,8 @@ class RecomendacionServiceTest {
     @Test
 =======
 >>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
+=======
+>>>>>>> parent of 7ee2f0b (Aclara errores al fallar Gemini)
     void incluyeJuegosJugandoYPriorizaLaNotaPersonalEnElFallbackLocal() {
         BibliotecaDao bibliotecaDao = mock(BibliotecaDao.class);
         JuegoDao juegoDao = mock(JuegoDao.class);

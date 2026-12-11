@@ -170,33 +170,18 @@ public class RecomendacionService {
             throw e;
         } catch (GeminiService.GeminiException | RestClientException e) {
 <<<<<<< HEAD
+<<<<<<< HEAD
             String causa = diagnosticoGemini(e);
+=======
+            String causa = e instanceof RestClientResponseException responseException
+                    ? "HTTP " + responseException.getStatusCode()
+                    : e.getClass().getSimpleName();
+>>>>>>> parent of 7ee2f0b (Aclara errores al fallar Gemini)
             log.warn("Gemini no pudo generar recomendaciones; se usará la selección local ({})", causa);
             return new RecomendacionResponse(
                     recomendacionesLocales(pendientesValidos, noEnBiblioteca, tiempo, req),
-                    "Gemini no está disponible: " + causa + "; se muestran recomendaciones locales.", "local");
+                    "Gemini no está disponible; se muestran recomendaciones locales.", "local");
         }
-    }
-
-    private String diagnosticoGemini(Exception error) {
-        if (error instanceof RestClientResponseException responseException) {
-            int status = responseException.getStatusCode().value();
-            String motivo = switch (status) {
-                case 400 -> "petición rechazada; revisa el modelo y la clave";
-                case 401, 403 -> "la clave o sus permisos fueron rechazados";
-                case 404 -> "el modelo solicitado no está disponible";
-                case 429 -> "se alcanzó la cuota o el límite de solicitudes de Gemini";
-                default -> "la API respondió con un error";
-            };
-            return motivo + " (HTTP " + status + ")";
-        }
-        if (error instanceof GeminiService.GeminiException geminiException) {
-            return geminiException.getMessage();
-        }
-        if (error instanceof org.springframework.web.client.ResourceAccessException) {
-            return "no se pudo conectar con la API de Gemini";
-        }
-        return error.getClass().getSimpleName();
     }
 
     private void agregarSiFaltanMetadatos(Map<Long, Juego> juegos, Juego juego, RecomendacionRequest req) {
