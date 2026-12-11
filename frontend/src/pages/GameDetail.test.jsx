@@ -56,8 +56,9 @@ describe("GameDetail", () => {
         api.get.mockResolvedValue({ data: game });
         renderGameDetail();
 
-        expect(await screen.findByRole("img", { name: "Portada de Hades" }))
-            .toHaveAttribute("src", COVER_PLACEHOLDER);
+        const cover = await screen.findByRole("img", { name: "Portada de Hades" });
+        expect(cover).toHaveAttribute("src", COVER_PLACEHOLDER);
+        expect(cover).toHaveAttribute("fetchpriority", "high");
     });
 
     it("sustituye una portada remota rota por la imagen de relleno", async () => {

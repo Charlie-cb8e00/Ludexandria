@@ -21,6 +21,22 @@ describe("GameCard", () => {
         expect(existsSync(placeholderPath)).toBe(true);
     });
 
+    it("deja que el navegador priorice las portadas visibles", () => {
+        render(
+            <MemoryRouter>
+                <GameCard juego={{
+                    id: 5,
+                    nombre: "Juego con portada",
+                    urlPortada: "https://images.example.test/t_cover_big/123.jpg",
+                }} />
+            </MemoryRouter>,
+        );
+
+        const cover = screen.getByRole("img", { name: "Juego con portada" });
+        expect(cover).toHaveAttribute("loading", "lazy");
+        expect(cover).toHaveAttribute("fetchpriority", "auto");
+    });
+
     it("cambia a la imagen de relleno cuando falla la portada remota", () => {
         render(
             <MemoryRouter>
