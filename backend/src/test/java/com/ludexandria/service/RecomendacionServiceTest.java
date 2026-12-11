@@ -9,6 +9,8 @@ import com.ludexandria.exception.ApiException;
 import com.ludexandria.model.BibliotecaItem;
 import com.ludexandria.model.Juego;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.client.HttpClientErrorException;
 
 import java.util.List;
 import java.util.Map;
@@ -154,16 +156,12 @@ class RecomendacionServiceTest {
 
         assertEquals(List.of(), response.recomendaciones());
         assertEquals("Faltan metadatos de plataforma o género para comprobar esos filtros. "
-<<<<<<< HEAD
-                + "Configura GEMINI_API_KEY para intentar completarlos automáticamente.", response.advertencia());
-=======
-                + "Configura RAWG_API_KEY y vuelve a buscar esos juegos.", response.advertencia());
->>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
+                + "Configura GEMINI_API_KEY o VERCEL_API_KEY para intentar completarlos automáticamente.",
+                response.advertencia());
         verify(geminiService, never()).recomendar(anyList(), anyInt(), any(), any());
     }
 
     @Test
-<<<<<<< HEAD
     void completaMetadatosAntesDeAplicarFiltrosDeRecomendacion() {
         BibliotecaDao bibliotecaDao = mock(BibliotecaDao.class);
         JuegoDao juegoDao = mock(JuegoDao.class);
@@ -184,7 +182,7 @@ class RecomendacionServiceTest {
         when(geminiService.recomendar(anyList(), eq(60), eq("PlayStation 5"), any()))
                 .thenReturn(new GeminiService.Resultado(
                         List.of(new GeminiService.Seleccion(5L, "Explora su mundo.")),
-                        "peticion", "respuesta", 30));
+                        "peticion", "respuesta", 30, "vercel"));
         when(juegoDao.findById(5L)).thenReturn(Optional.of(candidato));
         RecomendacionService service = new RecomendacionService(
                 bibliotecaDao, juegoDao, bibliotecaService, geminiService, consumoIaDao, 20_000);
@@ -194,7 +192,7 @@ class RecomendacionServiceTest {
         RecomendacionResponse response = service.recomendar(7L, request);
 
         assertNull(response.advertencia());
-        assertEquals("gemini", response.fuente());
+        assertEquals("vercel", response.fuente());
         assertEquals(1, response.recomendaciones().size());
         assertEquals(List.of("PlayStation 5"), candidato.getPlataformas());
         assertEquals(List.of("Metroidvania"), candidato.getEtiquetas());
@@ -203,8 +201,6 @@ class RecomendacionServiceTest {
     }
 
     @Test
-=======
->>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
     void rechazaCon429CuandoSeAgotaElLimiteDiario() {
         BibliotecaDao bibliotecaDao = mock(BibliotecaDao.class);
         JuegoDao juegoDao = mock(JuegoDao.class);
@@ -251,8 +247,6 @@ class RecomendacionServiceTest {
     }
 
     @Test
-<<<<<<< HEAD
-<<<<<<< HEAD
     void explicaSiLaClaveDeGeminiEsRechazada() {
         BibliotecaDao bibliotecaDao = mock(BibliotecaDao.class);
         JuegoDao juegoDao = mock(JuegoDao.class);
@@ -270,16 +264,12 @@ class RecomendacionServiceTest {
 
         RecomendacionResponse response = service.recomendar(7L, new RecomendacionRequest());
 
-        assertEquals("Gemini no está disponible: la clave o sus permisos fueron rechazados (HTTP 401); "
+        assertEquals("La IA no está disponible: la clave o sus permisos fueron rechazados (HTTP 401); "
                 + "se muestran recomendaciones locales.", response.advertencia());
         assertEquals("local", response.fuente());
     }
 
     @Test
-=======
->>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
-=======
->>>>>>> parent of 7ee2f0b (Aclara errores al fallar Gemini)
     void incluyeJuegosJugandoYPriorizaLaNotaPersonalEnElFallbackLocal() {
         BibliotecaDao bibliotecaDao = mock(BibliotecaDao.class);
         JuegoDao juegoDao = mock(JuegoDao.class);
