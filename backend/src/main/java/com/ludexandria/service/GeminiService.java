@@ -24,8 +24,8 @@ import java.util.Set;
 
 @Service
 public class GeminiService {
-    private static final URI INTERACTIONS_URI =
-            URI.create("https://generativelanguage.googleapis.com/v1beta/interactions");
+    private static final String GENERATE_CONTENT_URL =
+            "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent";
     private static final String SYSTEM_INSTRUCTION = """
             Eres un asistente que recomienda videojuegos en español.
             Recomienda hasta cinco juegos sólo de la lista proporcionada.
@@ -40,7 +40,7 @@ public class GeminiService {
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
     private final String apiKey;
-    private final String model;
+    private final URI generateContentUri;
 
     public GeminiService(
             RestTemplateBuilder restTemplateBuilder,
@@ -53,7 +53,7 @@ public class GeminiService {
                 .build();
         this.objectMapper = objectMapper;
         this.apiKey = apiKey;
-        this.model = model;
+        this.generateContentUri = URI.create(GENERATE_CONTENT_URL.formatted(model));
     }
 
     public boolean isConfigured() {
@@ -68,20 +68,174 @@ public class GeminiService {
 
         String input = crearEntrada(candidatos, tiempo, plataforma, animo);
         ObjectNode request = objectMapper.createObjectNode();
-        request.put("model", model);
-        request.put("system_instruction", SYSTEM_INSTRUCTION);
-        request.put("input", input);
-        request.put("store", false);
-        request.putObject("generation_config").put("max_output_tokens", 700);
+        request.putObject("systemInstruction")
+                .putArray("parts").addObject().put("text", SYSTEM_INSTRUCTION);
+        request.putArray("contents").addObject()
+                .putArray("parts").addObject().put("text", input);
+<<<<<<< HEAD
+        request.putObject("generationConfig")
+                .put("responseMimeType", "application/json")
+                .put("maxOutputTokens", 700);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("x-goog-api-key", apiKey);
-        headers.set("Api-Revision", "2026-05-20");
         JsonNode response = restTemplate.postForObject(
-                INTERACTIONS_URI, new HttpEntity<>(request, headers), JsonNode.class);
+                generateContentUri, new HttpEntity<>(request, headers), JsonNode.class);
         String texto = extraerTexto(response);
         return new Resultado(leerSelecciones(texto, candidatos), input, texto, leerTokens(response));
+    }
+
+    public Busqueda buscarJuegos(String texto, int limite) {
+        if (!isConfigured()) {
+            throw new GeminiException("Gemini no está configurado.");
+        }
+
+        String consulta = texto == null ? "" : texto.trim();
+        if (consulta.length() > 100) consulta = consulta.substring(0, 100);
+        ObjectNode input = objectMapper.createObjectNode();
+        input.put("consulta", consulta);
+        int maxResultados = Math.min(Math.max(limite, 1), 10);
+        input.put("maxResultados", maxResultados);
+
+        ObjectNode request = objectMapper.createObjectNode();
+        request.putObject("systemInstruction")
+                .putArray("parts").addObject().put("text", SEARCH_SYSTEM_INSTRUCTION);
+        try {
+            request.putArray("contents").addObject()
+                    .putArray("parts").addObject()
+                    .put("text", objectMapper.writeValueAsString(input));
+        } catch (JsonProcessingException e) {
+            throw new GeminiException("No se pudo preparar la búsqueda para Gemini.", e);
+        }
+        request.putObject("generationConfig")
+                .put("responseMimeType", "application/json")
+                .put("maxOutputTokens", 1200);
+=======
+        request.putObject("generationConfig")
+                .put("responseMimeType", "application/json")
+                .put("maxOutputTokens", 700);
+>>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("x-goog-api-key", apiKey);
+        JsonNode response = restTemplate.postForObject(
+                generateContentUri, new HttpEntity<>(request, headers), JsonNode.class);
+<<<<<<< HEAD
+        String respuesta = extraerTexto(response);
+        return new Busqueda(leerJuegos(respuesta, maxResultados), leerTokens(response));
+    }
+
+    public Enriquecimiento completarMetadatos(List<JuegoParaEnriquecer> juegos) {
+        if (!isConfigured()) {
+            throw new GeminiException("Gemini no está configurado.");
+        }
+
+        ArrayNode inputGames = objectMapper.createArrayNode();
+        for (JuegoParaEnriquecer juego : juegos) {
+            ObjectNode item = inputGames.addObject();
+            item.put("juegoId", juego.juegoId());
+            item.put("nombre", juego.nombre());
+        }
+        ObjectNode request = objectMapper.createObjectNode();
+        request.putObject("systemInstruction")
+                .putArray("parts").addObject().put("text", METADATA_SYSTEM_INSTRUCTION);
+        try {
+            request.putArray("contents").addObject()
+                    .putArray("parts").addObject()
+                    .put("text", objectMapper.writeValueAsString(inputGames));
+        } catch (JsonProcessingException e) {
+            throw new GeminiException("No se pudieron preparar los metadatos para Gemini.", e);
+        }
+        request.putObject("generationConfig")
+                .put("responseMimeType", "application/json")
+                .put("maxOutputTokens", 2500);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("x-goog-api-key", apiKey);
+        JsonNode response = restTemplate.postForObject(
+                generateContentUri, new HttpEntity<>(request, headers), JsonNode.class);
+        String respuesta = extraerTexto(response);
+        return new Enriquecimiento(leerMetadatos(respuesta, juegos), leerTokens(response));
+    }
+
+    private List<MetadatosJuego> leerMetadatos(String text, List<JuegoParaEnriquecer> juegos) {
+        JsonNode parsed;
+        try {
+            parsed = objectMapper.readTree(text);
+        } catch (JsonProcessingException e) {
+            throw new GeminiException("Gemini devolvió metadatos en un formato no válido.", e);
+        }
+        if (parsed == null || !parsed.isArray()) {
+            throw new GeminiException("Gemini no devolvió una lista de metadatos.");
+        }
+
+        Map<Long, String> nombresPermitidos = new HashMap<>();
+        for (JuegoParaEnriquecer juego : juegos) {
+            nombresPermitidos.put(juego.juegoId(), juego.nombre());
+        }
+        Set<Long> completados = new HashSet<>();
+        List<MetadatosJuego> resultado = new ArrayList<>();
+        for (JsonNode item : parsed) {
+            JsonNode id = item.path("juegoId");
+            if (!item.isObject() || !id.canConvertToLong() || !item.path("nombre").isTextual()) continue;
+            long juegoId = id.asLong();
+            String nombreEsperado = nombresPermitidos.get(juegoId);
+            String nombreRecibido = item.path("nombre").asText("").trim();
+            if (nombreEsperado == null || !nombreEsperado.equalsIgnoreCase(nombreRecibido)
+                    || !completados.add(juegoId)) continue;
+            resultado.add(new MetadatosJuego(juegoId,
+                    leerLista(item.path("plataformas")),
+                    leerLista(item.path("generos"))));
+        }
+        return resultado;
+    }
+
+    private List<JuegoGenerado> leerJuegos(String text, int limite) {
+        JsonNode parsed;
+        try {
+            parsed = objectMapper.readTree(text);
+        } catch (JsonProcessingException e) {
+            throw new GeminiException("Gemini devolvió resultados de búsqueda en un formato no válido.", e);
+        }
+        if (parsed == null || !parsed.isArray()) {
+            throw new GeminiException("Gemini no devolvió una lista de juegos.");
+        }
+
+        Set<String> nombres = new HashSet<>();
+        List<JuegoGenerado> juegos = new ArrayList<>();
+        for (JsonNode item : parsed) {
+            if (!item.isObject() || !item.path("nombre").isTextual()) continue;
+            String nombre = item.path("nombre").asText("").trim();
+            if (nombre.isBlank() || nombre.length() > 255
+                    || !nombres.add(nombre.toLowerCase(Locale.ROOT))) continue;
+            juegos.add(new JuegoGenerado(nombre,
+                    leerLista(item.path("plataformas")),
+                    leerLista(item.path("generos"))));
+            if (juegos.size() == limite) break;
+        }
+        return juegos;
+    }
+
+    private List<String> leerLista(JsonNode values) {
+        if (!values.isArray()) return List.of();
+        Set<String> vistos = new HashSet<>();
+        List<String> resultado = new ArrayList<>();
+        for (JsonNode value : values) {
+            if (!value.isTextual()) continue;
+            String texto = value.asText("").trim();
+            if (texto.isBlank() || texto.length() > 120
+                    || !vistos.add(texto.toLowerCase(Locale.ROOT))) continue;
+            resultado.add(texto);
+            if (resultado.size() == 10) break;
+        }
+        return resultado;
+=======
+        String texto = extraerTexto(response);
+        return new Resultado(leerSelecciones(texto, candidatos), input, texto, leerTokens(response));
+>>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
     }
 
     private String crearEntrada(List<Candidato> candidatos, int tiempo, String plataforma, String animo) {
@@ -94,6 +248,10 @@ public class GeminiService {
             ObjectNode game = games.addObject();
             game.put("juegoId", candidato.juegoId());
             game.put("nombre", candidato.nombre());
+            ArrayNode platforms = game.putArray("plataformas");
+            candidato.plataformas().forEach(platforms::add);
+            ArrayNode tags = game.putArray("etiquetas");
+            candidato.etiquetas().forEach(tags::add);
             if (candidato.duracionMinutos() != null) {
                 game.put("duracionMinutos", candidato.duracionMinutos());
             }
@@ -143,15 +301,12 @@ public class GeminiService {
     }
 
     private String extraerTexto(JsonNode response) {
-        response = obtenerInteraction(response);
-        if (response == null || !"completed".equals(response.path("status").asText())) {
-            throw new GeminiException("Gemini no completó la recomendación.");
-        }
-        for (JsonNode step : response.path("steps")) {
-            if (!"model_output".equals(step.path("type").asText())) continue;
-            for (JsonNode part : step.path("content")) {
-                if ("text".equals(part.path("type").asText()) && part.path("text").isTextual()) {
-                    return part.path("text").asText();
+        if (response != null) {
+            for (JsonNode candidate : response.path("candidates")) {
+                for (JsonNode part : candidate.path("content").path("parts")) {
+                    if (part.path("text").isTextual()) {
+                        return part.path("text").asText();
+                    }
                 }
             }
         }
@@ -159,27 +314,46 @@ public class GeminiService {
     }
 
     private int leerTokens(JsonNode response) {
-        JsonNode usage = obtenerInteraction(response).path("usage");
-        JsonNode total = usage.path("total_tokens");
-        if (total.canConvertToInt() && total.asInt() >= 0) {
+        JsonNode total = response == null
+                ? null
+                : response.path("usageMetadata").path("totalTokenCount");
+        if (total != null && total.canConvertToInt() && total.asInt() >= 0) {
             return total.asInt();
         }
         throw new GeminiException("Gemini no devolvió el consumo total de tokens.");
     }
 
-    private JsonNode obtenerInteraction(JsonNode response) {
-        JsonNode interaction = response == null ? null : response.path("interaction");
-        return interaction != null && interaction.isObject() ? interaction : response;
-    }
-
     public record Candidato(Long juegoId, String nombre, Integer duracionMinutos,
-                            Double notaIgdb, boolean enBiblioteca) {
+                            Double notaIgdb, boolean enBiblioteca,
+                            List<String> plataformas, List<String> etiquetas) {
+        public Candidato(Long juegoId, String nombre, Integer duracionMinutos,
+                         Double notaIgdb, boolean enBiblioteca) {
+            this(juegoId, nombre, duracionMinutos, notaIgdb, enBiblioteca, List.of(), List.of());
+        }
     }
 
     public record Seleccion(Long juegoId, String motivo) {
     }
 
     public record Resultado(List<Seleccion> selecciones, String peticion, String respuesta, int tokens) {
+<<<<<<< HEAD
+    }
+
+    public record JuegoGenerado(String nombre, List<String> plataformas, List<String> generos) {
+    }
+
+    public record Busqueda(List<JuegoGenerado> juegos, int tokens) {
+    }
+
+    public record JuegoParaEnriquecer(Long juegoId, String nombre) {
+    }
+
+    public record MetadatosJuego(Long juegoId, List<String> plataformas, List<String> generos) {
+    }
+
+    public record Enriquecimiento(List<MetadatosJuego> juegos, int tokens) {
+=======
+>>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
     }
 
     public static class GeminiException extends RuntimeException {

@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 
 export default function Profile() {
@@ -27,6 +28,9 @@ export default function Profile() {
             ) : (
                 <p role="status">No se encontraron datos de perfil. Cierra sesión e inicia sesión de nuevo.</p>
             )}
+            <h2>Zona de peligro</h2>
+            <p>Si eliminas tu cuenta se borrarán también tu biblioteca y tus recomendaciones.</p>
+            <Link to="/perfil/eliminar" className="btn btn--danger">Eliminar cuenta</Link>
         </section>
     );
 }

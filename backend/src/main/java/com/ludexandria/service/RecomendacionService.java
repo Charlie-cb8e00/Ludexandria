@@ -20,9 +20,9 @@ import org.springframework.web.client.RestClientResponseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.text.Normalizer;
 
 /**
  * Recomienda pendientes del usuario y títulos del catálogo que todavía no tiene.
@@ -36,6 +36,38 @@ public class RecomendacionService {
     private static final int MAX_CANDIDATOS_PENDIENTES_GEMINI = 15;
     private static final int MAX_CANDIDATOS_CATALOGO_GEMINI = 35;
     private static final Set<String> ESTADOS_RECOMENDABLES = Set.of("pendiente", "jugando");
+    private static final Map<String, List<String>> ETIQUETAS_POR_ANIMO = Map.ofEntries(
+            Map.entry("relajado y acogedor",
+                    List.of("cozy", "casual", "puzzle", "simulator", "life simulation", "farming")),
+            Map.entry("tranquilo y contemplativo", List.of("puzzle", "visual novel", "point-and-click")),
+            Map.entry("alegre y optimista", List.of("comedy", "party", "music", "casual")),
+            Map.entry("intenso y lleno de accion", List.of("action", "shooter", "fighting", "racing")),
+            Map.entry("desafiante y dificil", List.of("soulslike", "roguelike", "strategy", "platform", "puzzle")),
+            Map.entry("competitivo y emocionante", List.of("multiplayer", "moba", "sports", "fighting", "racing")),
+            Map.entry("caotico y divertido",
+                    List.of("arcade", "party", "party game", "comedy", "funny", "multiplayer")),
+            Map.entry("corto y ligero", List.of("arcade", "casual", "puzzle")),
+            Map.entry("con humor", List.of("comedy", "party")),
+            Map.entry("nostalgico", List.of("retro", "arcade", "platform")),
+            Map.entry("misterioso y de suspense", List.of("mystery", "thriller", "horror")),
+            Map.entry("aterrador", List.of("horror", "survival", "thriller")),
+            Map.entry("emotivo", List.of("drama", "visual novel", "romance", "narrative")),
+            Map.entry("inspirador", List.of("adventure", "fantasy", "science fiction")),
+            Map.entry("tenso y de supervivencia", List.of("survival", "horror", "thriller")),
+            Map.entry("magico y fantastico", List.of("fantasy", "rpg")),
+            Map.entry("ciencia ficcion", List.of("science fiction", "sci-fi", "space")),
+            Map.entry("explorar y descubrir", List.of("adventure", "open world", "exploration")),
+            Map.entry("sumergirme en una buena historia",
+                    List.of("narrative", "story-rich", "rpg", "visual novel", "adventure")),
+            Map.entry("resolver puzles y usar la logica", List.of("puzzle", "strategy")),
+            Map.entry("planear estrategias", List.of("strategy", "tactical", "turn-based", "4x")),
+            Map.entry("crear y construir", List.of("sandbox", "simulation", "building", "management")),
+            Map.entry("jugar en equipo o cooperar", List.of("co-operative", "cooperative", "multiplayer")),
+            Map.entry("jugar en solitario", List.of("single player")),
+            Map.entry("competir con otras personas", List.of("multiplayer", "competitive", "sports", "racing")),
+            Map.entry("disfrutar de musica y ritmo", List.of("music", "rhythm")),
+            Map.entry("perderme en un mundo abierto", List.of("open world", "sandbox", "adventure"))
+    );
 
     private final BibliotecaDao bibliotecaDao;
     private final JuegoDao juegoDao;
@@ -61,15 +93,48 @@ public class RecomendacionService {
         bibliotecaService.asegurarCatalogoPopular();
         int tiempo = req.getTiempo() <= 0 ? 60 : req.getTiempo();
         List<BibliotecaItem> biblioteca = bibliotecaDao.findByUsuario(idUsuario, null);
-        List<CandidatoLocal> pendientesValidos = biblioteca.stream()
+        juegoDao.cargarMetadatos(biblioteca.stream().map(BibliotecaItem::getJuego).toList());
+        List<CandidatoLocal> pendientesConTiempo = biblioteca.stream()
                 .filter(item -> ESTADOS_RECOMENDABLES.contains(item.getEstado()))
                 .filter(item -> encajaConTiempo(item.getJuego(), tiempo))
                 .map(item -> new CandidatoLocal(item.getJuego(), true, item.getEstado(), item.getNotaPersonal()))
                 .toList();
-        List<CandidatoLocal> noEnBiblioteca = juegoDao.findNotInLibrary(idUsuario, CATALOGO_LIMIT).stream()
+        List<CandidatoLocal> pendientesValidos = pendientesConTiempo.stream()
+                .filter(candidato -> cumplePreferencias(candidato.juego(), req))
+                .toList();
+        List<CandidatoLocal> catalogo = juegoDao.findNotInLibrary(idUsuario, CATALOGO_LIMIT).stream()
                 .filter(juego -> encajaConTiempo(juego, tiempo))
                 .map(juego -> new CandidatoLocal(juego, false, null, null))
                 .toList();
+        List<CandidatoLocal> noEnBiblioteca = catalogo.stream()
+                .filter(candidato -> cumplePreferencias(candidato.juego(), req))
+                .toList();
+
+        if (pendientesValidos.isEmpty() && noEnBiblioteca.isEmpty()) {
+            boolean faltanMetadatos = catalogo.stream().anyMatch(candidato ->
+                    faltanMetadatos(candidato.juego(), req))
+                    || pendientesConTiempo.stream().map(CandidatoLocal::juego)
+                    .anyMatch(juego -> faltanMetadatos(juego, req));
+<<<<<<< HEAD
+            String aviso = "No hay juegos disponibles que cumplan todos los filtros elegidos.";
+            if (faltanMetadatos) {
+                aviso = "Faltan metadatos de plataforma o género para comprobar esos filtros. ";
+                if (!geminiService.isConfigured()) {
+                    aviso += "Configura GEMINI_API_KEY para intentar completarlos automáticamente.";
+                } else if (advertenciaMetadatos != null) {
+                    aviso += advertenciaMetadatos;
+                } else {
+                    aviso += "Gemini no pudo verificar los datos de estos juegos; prueba Steam o quita un filtro.";
+                }
+            }
+=======
+            String aviso = faltanMetadatos
+                    ? "Faltan metadatos de plataforma o género para comprobar esos filtros. "
+                    + "Configura RAWG_API_KEY y vuelve a buscar esos juegos."
+                    : "No hay juegos disponibles que cumplan todos los filtros elegidos.";
+>>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
+            return new RecomendacionResponse(List.of(), aviso, "local");
+        }
 
         if (!geminiService.isConfigured()) {
             return new RecomendacionResponse(
@@ -104,6 +169,75 @@ public class RecomendacionService {
         } catch (ApiException e) {
             throw e;
         } catch (GeminiService.GeminiException | RestClientException e) {
+<<<<<<< HEAD
+<<<<<<< HEAD
+            String causa = diagnosticoGemini(e);
+=======
+            String causa = e instanceof RestClientResponseException responseException
+                    ? "HTTP " + responseException.getStatusCode()
+                    : e.getClass().getSimpleName();
+>>>>>>> parent of 7ee2f0b (Aclara errores al fallar Gemini)
+            log.warn("Gemini no pudo generar recomendaciones; se usará la selección local ({})", causa);
+            return new RecomendacionResponse(
+                    recomendacionesLocales(pendientesValidos, noEnBiblioteca, tiempo, req),
+                    "Gemini no está disponible; se muestran recomendaciones locales.", "local");
+                    "Gemini no está disponible; se muestran recomendaciones locales.", "local");
+        }
+    }
+
+    private void agregarSiFaltanMetadatos(Map<Long, Juego> juegos, Juego juego, RecomendacionRequest req) {
+        if (juego != null && juego.getId() != null && faltanMetadatos(juego, req)) {
+            juegos.putIfAbsent(juego.getId(), juego);
+        }
+    }
+
+    private String completarMetadatos(Long idUsuario, List<Juego> incompletos) {
+        if (incompletos.isEmpty() || !geminiService.isConfigured()) return null;
+
+        int tokensUsados = consumoIaDao.bloquearYConsultarTokensHoy(idUsuario);
+        if (tokensUsados >= limiteTokensDiario) {
+            return "Se alcanzó el límite diario de Gemini; prueba de nuevo mañana o quita un filtro.";
+        }
+
+        try {
+            List<GeminiService.JuegoParaEnriquecer> juegos = incompletos.stream()
+                    .map(juego -> new GeminiService.JuegoParaEnriquecer(juego.getId(), juego.getNombre()))
+                    .toList();
+            GeminiService.Enriquecimiento enriquecimiento = geminiService.completarMetadatos(juegos);
+            consumoIaDao.registrarUso(idUsuario, enriquecimiento.tokens());
+
+            Map<Long, GeminiService.MetadatosJuego> metadatos = new LinkedHashMap<>();
+            enriquecimiento.juegos().forEach(item -> metadatos.put(item.juegoId(), item));
+            for (Juego juego : incompletos) {
+                GeminiService.MetadatosJuego datos = metadatos.get(juego.getId());
+                if (datos == null) continue;
+
+                boolean actualizado = false;
+                if (juego.getPlataformas().isEmpty() && !datos.plataformas().isEmpty()) {
+                    juego.setPlataformas(datos.plataformas());
+                    actualizado = true;
+                }
+                if (juego.getEtiquetas().isEmpty() && !datos.generos().isEmpty()) {
+                    juego.setEtiquetas(datos.generos());
+                    actualizado = true;
+                }
+                if (actualizado) {
+                    juego.setUltimaActualizacion(java.time.Instant.now());
+                    juegoDao.saveOrUpdate(juego);
+                }
+            }
+
+            if (enriquecimiento.tokens() > limiteTokensDiario - tokensUsados) {
+                return "La petición alcanzó el límite diario de Gemini; prueba de nuevo mañana o quita un filtro.";
+            }
+            return null;
+        } catch (GeminiService.GeminiException | RestClientException e) {
+            String causa = e instanceof RestClientResponseException responseException
+                    ? "HTTP " + responseException.getStatusCode()
+                    : e.getClass().getSimpleName();
+            log.warn("Gemini no pudo completar metadatos de juegos ({})", causa);
+            return "Gemini no pudo completar los metadatos ahora; prueba de nuevo o quita un filtro.";
+=======
             String causa = e instanceof RestClientResponseException responseException
                     ? "HTTP " + responseException.getStatusCode()
                     : e.getClass().getSimpleName();
@@ -111,6 +245,7 @@ public class RecomendacionService {
             return new RecomendacionResponse(
                     recomendacionesLocales(pendientesValidos, noEnBiblioteca, tiempo, req),
                     "Gemini no está disponible; se muestran recomendaciones locales.", "local");
+>>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
         }
     }
 
@@ -159,32 +294,94 @@ public class RecomendacionService {
             puntuacion += 2;
         }
 
-        String animo = req.getAnimo() == null ? "" : req.getAnimo().toLowerCase(Locale.ROOT).trim();
+        String animo = req.getAnimo() == null ? "" : req.getAnimo().trim();
         if (!animo.isEmpty()) {
             String textoJuego = ((candidato.juego().getNombre() == null ? "" : candidato.juego().getNombre())
                     + " " + (candidato.juego().getResumen() == null ? "" : candidato.juego().getResumen()))
-                    .toLowerCase(Locale.ROOT);
-            if (textoJuego.contains(animo)) puntuacion += 12;
-            for (String palabra : animo.split("\\s+")) {
-                if (palabra.length() >= 4 && textoJuego.contains(palabra)) puntuacion += 4;
-            }
-            if (coincideAnimo(animo, textoJuego)) puntuacion += 6;
+                    .toLowerCase(java.util.Locale.ROOT);
+            if (textoJuego.contains(animo.toLowerCase(java.util.Locale.ROOT))) puntuacion += 12;
+            if (coincideAnimo(animo, candidato.juego().getEtiquetas())) puntuacion += 10;
         }
         return puntuacion;
     }
 
-    private boolean coincideAnimo(String animo, String textoJuego) {
-        Map<String, List<String>> afinidades = Map.of(
-                "relajad", List.of("cozy", "tranquil", "farm", "puzzle", "stardew", "animal crossing"),
-                "intens", List.of("action", "combat", "shooter", "souls", "doom"),
-                "miedo", List.of("horror", "terror", "survival", "resident evil"),
-                "explor", List.of("adventure", "open world", "exploration", "journey"),
-                "historia", List.of("story", "narrative", "rpg", "disco elysium")
-        );
-        return afinidades.entrySet().stream()
-                .filter(entry -> animo.contains(entry.getKey()))
-                .flatMap(entry -> entry.getValue().stream())
-                .anyMatch(textoJuego::contains);
+    private boolean cumplePreferencias(Juego juego, RecomendacionRequest req) {
+        return coincidePlataforma(req.getPlataforma(), juego.getPlataformas())
+                && (req.getAnimo() == null || req.getAnimo().isBlank()
+                || coincideAnimo(req.getAnimo(), juego.getEtiquetas()));
+    }
+
+    private boolean faltanMetadatos(Juego juego, RecomendacionRequest req) {
+        return juego != null
+                && ((!vacio(req.getPlataforma()) && juego.getPlataformas().isEmpty())
+                || (!vacio(req.getAnimo()) && juego.getEtiquetas().isEmpty()));
+    }
+
+    private boolean vacio(String valor) {
+        return valor == null || valor.isBlank();
+    }
+
+    private boolean coincidePlataforma(String seleccionada, List<String> plataformas) {
+        if (vacio(seleccionada)) return true;
+        if (plataformas == null || plataformas.isEmpty()) return false;
+        String buscada = normalizar(seleccionada);
+        if (buscada.equals("pc")) {
+            return plataformas.stream().map(this::normalizar).anyMatch(nombre -> nombre.startsWith("pc"));
+        }
+        if (buscada.equals("macos")) {
+            return plataformas.stream().map(this::normalizar).anyMatch(nombre -> nombre.contains("mac"));
+        }
+        if (buscada.equals("linux")) {
+            return plataformas.stream().map(this::normalizar).anyMatch(nombre -> nombre.contains("linux"));
+        }
+        if (buscada.equals("playstation")) {
+            return plataformas.stream().map(this::normalizar)
+                    .anyMatch(nombre -> nombre.equals("playstation") || nombre.equals("playstation1")
+                            || nombre.equals("playstationps1"));
+        }
+        if (buscada.equals("snes")) {
+            return plataformas.stream().map(this::normalizar)
+                    .anyMatch(nombre -> nombre.equals("snes") || nombre.contains("supernintendo"));
+        }
+        if (buscada.equals("nes")) {
+            return plataformas.stream().map(this::normalizar)
+                    .anyMatch(nombre -> nombre.equals("nes") || nombre.contains("nintendoentertainmentsystem"));
+        }
+        if (buscada.equals("psvr2")) {
+            return plataformas.stream().map(this::normalizar).anyMatch(nombre -> nombre.contains("playstationvr2"));
+        }
+        if (buscada.equals("metaquest")) {
+            return plataformas.stream().map(this::normalizar)
+                    .anyMatch(nombre -> nombre.contains("metaquest") || nombre.contains("oculusquest"));
+        }
+        if (buscada.equals("realidadvirtual")) {
+            return plataformas.stream().map(this::normalizar)
+                    .anyMatch(nombre -> nombre.contains("vr") || nombre.contains("virtualreality")
+                            || nombre.contains("quest"));
+        }
+        String plataformaBuscada = buscada;
+        return plataformas.stream().map(this::normalizar)
+                .anyMatch(nombre -> nombre.equals(plataformaBuscada));
+    }
+
+    private boolean coincideAnimo(String animo, List<String> etiquetas) {
+        List<String> compatibles = ETIQUETAS_POR_ANIMO.entrySet().stream()
+                .filter(entry -> normalizar(entry.getKey()).equals(normalizar(animo)))
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .orElse(null);
+        if (compatibles == null || etiquetas == null || etiquetas.isEmpty()) return false;
+        return etiquetas.stream()
+                .map(this::normalizar)
+                .anyMatch(etiqueta -> compatibles.stream().map(this::normalizar)
+                        .anyMatch(etiqueta::contains));
+    }
+
+    private String normalizar(String texto) {
+        return Normalizer.normalize(texto == null ? "" : texto, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("[^a-z0-9]", "");
     }
 
     private List<GeminiService.Candidato> crearCandidatos(
@@ -251,7 +448,7 @@ public class RecomendacionService {
     private GeminiService.Candidato candidato(Juego juego, boolean enBiblioteca) {
         return new GeminiService.Candidato(
                 juego.getId(), juego.getNombre(), juego.getDuracionMinutos(),
-                juego.getNotaIgdb(), enBiblioteca);
+                juego.getNotaIgdb(), enBiblioteca, juego.getPlataformas(), juego.getEtiquetas());
     }
 
     private Map<String, Object> crearRecomendacion(
@@ -286,7 +483,7 @@ public class RecomendacionService {
                 + (candidato.notaPersonal() == null ? ""
                 : "; tu nota es " + candidato.notaPersonal() + "/10")
                 + (candidato.juego().getNotaIgdb() == null ? ""
-                : "; nota IGDB " + candidato.juego().getNotaIgdb())
+                : "; valoración del catálogo " + candidato.juego().getNotaIgdb())
                 + (req.getAnimo() == null || req.getAnimo().isBlank()
                 ? "" : " y ánimo \"" + req.getAnimo() + "\"")
                 + (req.getPlataforma() == null || req.getPlataforma().isBlank()

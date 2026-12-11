@@ -7,6 +7,23 @@ juegos, añadirlos a tu biblioteca, marcar su estado y guardar una nota personal
 
 Necesitas Java 25 LTS o más reciente, Maven, Node.js con npm y MySQL 8.
 
+<<<<<<< HEAD
+1. Inicia MySQL 8 y asegúrate de tener la contraseña de su usuario. MySQL debe
+   aceptar conexiones en `localhost:3306`.
+2. Desde la carpeta raíz del proyecto, ejecuta `iniciar-ludexandria.bat` (también
+   puedes abrirlo con doble clic).
+3. En el primer inicio se abrirá `backend\.env` en el Bloc de notas. Completa
+   `DATABASE_PASSWORD` con la contraseña de MySQL y pega tu clave copiada después de
+   `GEMINI_API_KEY=`. Deja `JWT_SECRET` vacío: el script genera uno automáticamente.
+   Guarda el archivo y cierra el Bloc de notas para continuar.
+4. El script inicia el backend y el frontend y abre <http://localhost:5173>. Deja
+   abiertas sus dos ventanas de consola mientras uses la aplicación; ciérralas para
+   detenerla.
+
+`backend\.env` es local y está excluido de Git. No pegues la clave de Gemini en el
+frontend ni la compartas; Gemini se usa para las recomendaciones y, sin clave, la
+aplicación conserva su recomendador local.
+=======
 1. Inicia MySQL 8 y asegúrate de que el usuario configurado puede crear/usar la base
    de datos `ludexandria`.
 2. Desde una terminal PowerShell, configura `DATABASE_PASSWORD` y un `JWT_SECRET`
@@ -21,6 +38,7 @@ Necesitas Java 25 LTS o más reciente, Maven, Node.js con npm y MySQL 8.
    $env:JWT_SECRET = Read-Host "JWT_SECRET (32 caracteres o más)"
    mvn spring-boot:run
    ```
+>>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
 
    Para producción: `$env:SPRING_PROFILES_ACTIVE = "prod"` antes de arrancar.
    Las tablas que falten se crean al iniciar el backend.
@@ -36,7 +54,7 @@ Necesitas Java 25 LTS o más reciente, Maven, Node.js con npm y MySQL 8.
 
 El backend escucha en <http://localhost:8081>. Para configurar contraseñas y
 fuentes externas, consulta [la guía del backend](./backend/README.md).
-Las claves opcionales de Gemini e IGDB se configuran únicamente como variables de
+Las claves opcionales de Gemini y RAWG se configuran únicamente como variables de
 entorno del backend.
 En «Buscar juegos» puedes buscar por una parte del nombre y añadir los resultados
 de Steam a tu biblioteca. En «Mi biblioteca», usa «Exportar biblioteca a CSV» para
@@ -75,11 +93,18 @@ Cada parte tiene una guía propia: [frontend](./frontend/README.md) y
 ## Catálogos externos
 
 - **Steam:** búsquedas y portadas; no requiere una clave, pero sí conexión a Internet.
-- **IGDB:** opcional. Para usarlo, configura las credenciales de Twitch que explica
-  la guía del backend.
+- **RAWG:** opcional. Para usarlo, configura `RAWG_API_KEY` como explica la guía del
+  backend. No requiere una cuenta de Twitch.
 - **Wikipedia:** aporta información e imágenes adicionales a algunas fichas.
+<<<<<<< HEAD
+- **Gemini:** opcional; configura `GEMINI_API_KEY` sólo en el backend para ampliar la
+  búsqueda del catálogo y ordenar recomendaciones por tiempo, plataforma y ánimo. Los
+  metadatos de búsqueda son generados por IA y pueden ser inexactos; Steam y el catálogo
+  local siguen disponibles sin la clave.
+=======
 - **Gemini:** opcional; configura `GEMINI_API_KEY` sólo en el backend para ordenar
   recomendaciones por tiempo, plataforma y ánimo. Sin clave, se usa el recomendador local.
+>>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
 
 ## Comprobar cambios
 

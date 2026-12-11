@@ -53,6 +53,9 @@ export default function Login() {
                 <button type="submit">Iniciar sesión</button>
             </form>
             <p>
+                <Link to="/recuperar-password">¿Has olvidado tu contraseña?</Link>
+            </p>
+            <p>
                 ¿No tienes cuenta? <Link to="/register">Regístrate</Link>
             </p>
         </div>

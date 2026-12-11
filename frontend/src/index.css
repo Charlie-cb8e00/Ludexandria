@@ -1276,3 +1276,31 @@ tr:last-child td {
   }
 }
  
+/* --------------------------------------------------------------------------
+   Recuperar contraseña y eliminar cuenta
+   -------------------------------------------------------------------------- */
+
+.auth-card .btn {
+  justify-self: start;
+}
+.delete-account .alert {
+  margin-bottom: var(--space-4);
+}
+.delete-account__list {
+  margin: var(--space-2) 0 0;
+  padding-left: 1.2rem;
+  font-weight: 400;
+}
+.delete-account .auth-card > p:last-child,
+.delete-account > p:last-of-type {
+  margin-top: var(--space-4);
+}
+button[type="submit"].btn--danger {
+  background: transparent;
+  border-color: var(--danger);
+  color: var(--danger);
+}
+button[type="submit"].btn--danger:hover:not(:disabled) {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
