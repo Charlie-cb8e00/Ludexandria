@@ -22,6 +22,7 @@ import static org.mockito.Mockito.*;
 class GeminiServiceTest {
 
     @Test
+<<<<<<< HEAD
     void completaSoloMetadatosDeJuegosEIdentificadoresConocidos() throws Exception {
         RestTemplateBuilder builder = mock(RestTemplateBuilder.class);
         RestTemplate restTemplate = mock(RestTemplate.class);
@@ -100,12 +101,14 @@ class GeminiServiceTest {
     }
 
     @Test
+=======
+>>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
     void enviaPreferenciasPorHeaderYValidaLosIdsDevueltos() throws Exception {
         RestTemplateBuilder builder = mock(RestTemplateBuilder.class);
         RestTemplate restTemplate = mock(RestTemplate.class);
         ObjectMapper objectMapper = new ObjectMapper();
-        when(builder.connectTimeout(any(Duration.class))).thenReturn(builder);
-        when(builder.readTimeout(any(Duration.class))).thenReturn(builder);
+        when(builder.setConnectTimeout(any(Duration.class))).thenReturn(builder);
+        when(builder.setReadTimeout(any(Duration.class))).thenReturn(builder);
         when(builder.build()).thenReturn(restTemplate);
         ObjectNode response = objectMapper.createObjectNode();
         response.putObject("usageMetadata").put("totalTokenCount", 45);

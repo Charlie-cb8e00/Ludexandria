@@ -9,8 +9,6 @@ import com.ludexandria.exception.ApiException;
 import com.ludexandria.model.BibliotecaItem;
 import com.ludexandria.model.Juego;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.client.HttpClientErrorException;
 
 import java.util.List;
 import java.util.Map;
@@ -156,11 +154,16 @@ class RecomendacionServiceTest {
 
         assertEquals(List.of(), response.recomendaciones());
         assertEquals("Faltan metadatos de plataforma o género para comprobar esos filtros. "
+<<<<<<< HEAD
                 + "Configura GEMINI_API_KEY para intentar completarlos automáticamente.", response.advertencia());
+=======
+                + "Configura RAWG_API_KEY y vuelve a buscar esos juegos.", response.advertencia());
+>>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
         verify(geminiService, never()).recomendar(anyList(), anyInt(), any(), any());
     }
 
     @Test
+<<<<<<< HEAD
     void completaMetadatosAntesDeAplicarFiltrosDeRecomendacion() {
         BibliotecaDao bibliotecaDao = mock(BibliotecaDao.class);
         JuegoDao juegoDao = mock(JuegoDao.class);
@@ -200,6 +203,8 @@ class RecomendacionServiceTest {
     }
 
     @Test
+=======
+>>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
     void rechazaCon429CuandoSeAgotaElLimiteDiario() {
         BibliotecaDao bibliotecaDao = mock(BibliotecaDao.class);
         JuegoDao juegoDao = mock(JuegoDao.class);
@@ -246,6 +251,7 @@ class RecomendacionServiceTest {
     }
 
     @Test
+<<<<<<< HEAD
     void explicaSiLaClaveDeGeminiEsRechazada() {
         BibliotecaDao bibliotecaDao = mock(BibliotecaDao.class);
         JuegoDao juegoDao = mock(JuegoDao.class);
@@ -269,6 +275,8 @@ class RecomendacionServiceTest {
     }
 
     @Test
+=======
+>>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
     void incluyeJuegosJugandoYPriorizaLaNotaPersonalEnElFallbackLocal() {
         BibliotecaDao bibliotecaDao = mock(BibliotecaDao.class);
         JuegoDao juegoDao = mock(JuegoDao.class);

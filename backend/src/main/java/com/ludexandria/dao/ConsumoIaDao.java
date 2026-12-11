@@ -35,12 +35,4 @@ public class ConsumoIaDao {
                 WHERE id_usuario = ? AND fecha = CURRENT_DATE
                 """, tokens, idUsuario);
     }
-
-    public void registrarUso(Long idUsuario, int tokens) {
-        jdbc.update("""
-                UPDATE consumo_ia
-                SET tokens = tokens + ?
-                WHERE id_usuario = ? AND fecha = CURRENT_DATE
-                """, tokens, idUsuario);
-    }
 }

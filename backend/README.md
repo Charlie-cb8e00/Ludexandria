@@ -15,6 +15,11 @@ $jwtSecret = Read-Host "JWT_SECRET (32 caracteres o más)" -AsSecureString
 $env:JWT_SECRET = [System.Net.NetworkCredential]::new("", $jwtSecret).Password
 $geminiKey = Read-Host "GEMINI_API_KEY (pulsa Enter si no la usas)" -AsSecureString
 $env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new("", $geminiKey).Password
+<<<<<<< HEAD
+=======
+$rawgKey = Read-Host "RAWG_API_KEY (pulsa Enter si no la usas)" -AsSecureString
+$env:RAWG_API_KEY = [System.Net.NetworkCredential]::new("", $rawgKey).Password
+>>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
 mvn spring-boot:run
 ```
 
@@ -47,9 +52,13 @@ en producción. Las variables principales son:
 | `CORS_ALLOWED_ORIGINS` | Dirección del frontend permitida |
 | `SERVER_PORT` | Puerto de la API; por defecto, `8081` |
 | `JWT_EXPIRATION_MS` | Duración de sesión en milisegundos; por defecto, 24 horas |
-| `GEMINI_API_KEY` | Clave opcional de Gemini para búsqueda de catálogo y recomendaciones con IA |
+| `GEMINI_API_KEY` | Clave de Gemini; opcional, necesaria para recomendaciones con IA |
 | `GEMINI_MODEL` | Modelo de Gemini; por defecto, `gemini-4-neon` |
 | `GEMINI_DAILY_TOKEN_LIMIT` | Límite diario por usuario; por defecto, 20 000 tokens |
+<<<<<<< HEAD
+=======
+| `RAWG_API_KEY` | Clave opcional de [RAWG](https://rawg.io/apidocs) para buscar juegos y obtener metadatos |
+>>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
 
 No guardes estas variables en el repositorio ni reutilices valores de desarrollo en
 producción.
@@ -61,6 +70,7 @@ de modelos Gemini](https://ai.google.dev/gemini-api/docs/models). El endpoint de
 ## Fuentes de juegos
 
 - Steam se consulta al buscar y no necesita una clave.
+<<<<<<< HEAD
 - Al arrancar, el backend importa en segundo plano la lista completa de aplicaciones
   publicada por Steam y la actualiza cada 30 días. Guarda IDs y nombres en lotes; la lista
   puede incluir DLC y software, y no contiene detalles como géneros o plataformas. Esta
@@ -68,27 +78,28 @@ de modelos Gemini](https://ai.google.dev/gemini-api/docs/models). El endpoint de
 - Gemini puede generar títulos, plataformas y géneros al buscar; esos metadatos pueden
   ser inexactos y no incluyen portadas ni valoraciones. Steam aporta sus propios detalles
   y portadas cuando están disponibles.
+=======
+>>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
 - La búsqueda admite coincidencias parciales y no distingue entre mayúsculas y minúsculas.
 - Los resultados de Steam se pueden añadir desde su ficha; la biblioteca completa se
   descarga como CSV desde «Mi biblioteca» (`GET /api/biblioteca/exportar`).
-- Las búsquedas de Steam tienen un máximo de 3 segundos para conectar y 8 para recibir
-  respuesta; la descarga de la lista completa tiene un máximo de 10 segundos para conectar
-  y 2 minutos para recibirla. Gemini tiene un máximo de 5 y 30 segundos, respectivamente.
-- Si la importación de Steam falla, los lotes ya guardados se conservan y se reintenta en
-  otro arranque. La lista completa no se consulta por detalles individuales de cada app.
+- RAWG es opcional; requiere una clave de API de una cuenta de RAWG. No requiere
+  Twitch. Solicítala desde [la página de RAWG API](https://rawg.io/apidocs) y
+  configúrala en el backend como `RAWG_API_KEY`; no la compartas ni la pongas en React.
+- Las consultas externas tienen un máximo de 3 segundos para conectar y 8 para
+  recibir respuesta. Si una fuente falla o excede el tiempo, se muestran avisos y
+  se continúa con los resultados locales.
+- No se descargan catálogos completos.
 
 Las recomendaciones actuales combinan juegos pendientes o en curso del usuario con
-títulos del catálogo que aún no tiene. Las búsquedas de Gemini y Steam guardan plataformas
+títulos del catálogo que aún no tiene. Las búsquedas de RAWG y Steam guardan plataformas
 y géneros/etiquetas. La plataforma seleccionada se aplica como filtro estricto y el
 ánimo se contrasta con esas etiquetas, tanto con Gemini como en modo local. Para
-completar los datos de juegos ya guardados, antes de filtrar Gemini intenta enriquecer en
-lote hasta 40 juegos incompletos, validando que cada respuesta corresponda a un juego
-existente. Si no puede verificar los metadatos, no se muestran resultados sin verificar y
-aparece un aviso. Sin clave de Gemini o si Gemini falla, se muestran los resultados de
-Steam y el catálogo local; las recomendaciones usan el modo local. No se envían datos
-personales del usuario. La lista importada por Steam incluye sus apps publicadas, pero puede
-contener DLC y software además de juegos; sus títulos no llegan con metadatos de plataforma
-o género.
+completar los datos de juegos ya guardados, configura `RAWG_API_KEY`, reinicia el
+backend y vuelve a buscar esos juegos. Si no hay metadatos suficientes, no se muestran
+resultados sin verificar y aparece un aviso. Sin clave de Gemini o si Gemini falla, la
+selección local usa esos mismos filtros. No se envían datos personales del usuario.
+El catálogo popular local y las búsquedas guardadas no contienen todos los juegos de Steam.
 
 La clave sólo se lee en el backend y debe configurarse antes de ejecutar
 `mvn spring-boot:run`. El backend la envía a Gemini en la cabecera

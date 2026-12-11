@@ -35,8 +35,8 @@ public class SteamService {
     public SteamService(JuegoDao juegoDao, RestTemplateBuilder restTemplateBuilder) {
         this.juegoDao = juegoDao;
         this.restTemplate = restTemplateBuilder
-                .connectTimeout(Duration.ofSeconds(3))
-                .readTimeout(Duration.ofSeconds(8))
+                .setConnectTimeout(Duration.ofSeconds(3))
+                .setReadTimeout(Duration.ofSeconds(8))
                 .build();
     }
 
@@ -98,7 +98,6 @@ public class SteamService {
             if (detalle == null) detallesNoDisponibles++;
 
             Juego juego = new Juego();
-            juego.setSteamAppId(appId);
             juego.setNombre(texto(detalle, "name", item.path("name").asText("")));
             if (juego.getNombre().isBlank()) continue;
             juego.setResumen(texto(detalle, "short_description", null));

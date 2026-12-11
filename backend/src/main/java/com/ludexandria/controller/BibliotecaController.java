@@ -42,7 +42,7 @@ public class BibliotecaController {
     @GetMapping("/exportar")
     public ResponseEntity<byte[]> exportar(Authentication auth) {
         HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.parseMediaType("text/csv;charset=UTF-8"));
+        headers.setContentType(new MediaType("text", "csv", StandardCharsets.UTF_8));
         headers.setContentDisposition(ContentDisposition.attachment()
                 .filename("ludexandria-biblioteca.csv", StandardCharsets.UTF_8)
                 .build());
@@ -65,7 +65,7 @@ public class BibliotecaController {
     public ResponseEntity<BibliotecaItem> porJuego(Authentication auth, @PathVariable Long idJuego) {
         return bibliotecaService.buscarPorJuego(uid(auth), idJuego)
                 .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.noContent().build());
+                .orElseGet(() -> ResponseEntity.<BibliotecaItem>noContent().build());
     }
 
     @PostMapping("/populares")

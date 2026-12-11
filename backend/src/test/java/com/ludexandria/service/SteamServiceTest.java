@@ -26,8 +26,8 @@ class SteamServiceTest {
         JuegoDao juegoDao = mock(JuegoDao.class);
         RestTemplateBuilder builder = mock(RestTemplateBuilder.class);
         RestTemplate restTemplate = mock(RestTemplate.class);
-        when(builder.connectTimeout(any(Duration.class))).thenReturn(builder);
-        when(builder.readTimeout(any(Duration.class))).thenReturn(builder);
+        when(builder.setConnectTimeout(any(Duration.class))).thenReturn(builder);
+        when(builder.setReadTimeout(any(Duration.class))).thenReturn(builder);
         when(builder.build()).thenReturn(restTemplate);
         ObjectMapper objectMapper = new ObjectMapper();
         JsonNode resultados = objectMapper.readTree("""
@@ -51,7 +51,6 @@ class SteamServiceTest {
 
         assertEquals(1, response.juegos().size());
         assertEquals("Half-Life 2", response.juegos().get(0).getNombre());
-        assertEquals(220L, response.juegos().get(0).getSteamAppId());
         assertEquals(List.of("PC (Microsoft Windows)", "PC (Linux)"),
                 response.juegos().get(0).getPlataformas());
         assertEquals(List.of("Action", "Single-player"), response.juegos().get(0).getEtiquetas());
@@ -63,8 +62,8 @@ class SteamServiceTest {
         JuegoDao juegoDao = mock(JuegoDao.class);
         RestTemplateBuilder builder = mock(RestTemplateBuilder.class);
         RestTemplate restTemplate = mock(RestTemplate.class);
-        when(builder.connectTimeout(any(Duration.class))).thenReturn(builder);
-        when(builder.readTimeout(any(Duration.class))).thenReturn(builder);
+        when(builder.setConnectTimeout(any(Duration.class))).thenReturn(builder);
+        when(builder.setReadTimeout(any(Duration.class))).thenReturn(builder);
         when(builder.build()).thenReturn(restTemplate);
         ObjectMapper objectMapper = new ObjectMapper();
         JsonNode resultados = objectMapper.readTree("""
@@ -102,8 +101,8 @@ class SteamServiceTest {
         JuegoDao juegoDao = mock(JuegoDao.class);
         RestTemplateBuilder builder = mock(RestTemplateBuilder.class);
         RestTemplate restTemplate = mock(RestTemplate.class);
-        when(builder.connectTimeout(any(Duration.class))).thenReturn(builder);
-        when(builder.readTimeout(any(Duration.class))).thenReturn(builder);
+        when(builder.setConnectTimeout(any(Duration.class))).thenReturn(builder);
+        when(builder.setReadTimeout(any(Duration.class))).thenReturn(builder);
         when(builder.build()).thenReturn(restTemplate);
         ObjectMapper objectMapper = new ObjectMapper();
         JsonNode resultados = objectMapper.readTree("""

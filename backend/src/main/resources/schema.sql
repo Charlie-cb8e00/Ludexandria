@@ -12,20 +12,13 @@ CREATE TABLE IF NOT EXISTS usuario (
 CREATE TABLE IF NOT EXISTS juego (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   igdb_id BIGINT UNIQUE,
-  steam_app_id BIGINT NULL UNIQUE,
   nombre VARCHAR(255) NOT NULL,
   resumen TEXT,
   fecha_salida DATE NULL,
   nota_igdb DOUBLE NULL,
   duracion_minutos INT NULL,
   url_portada VARCHAR(500) NULL,
-  ultima_actualizacion TIMESTAMP NULL,
-  KEY idx_juego_nombre (nombre)
-);
-
-CREATE TABLE IF NOT EXISTS steam_catalog_sync (
-  id TINYINT PRIMARY KEY,
-  completed_at TIMESTAMP NULL
+  ultima_actualizacion TIMESTAMP NULL
 );
 
 CREATE TABLE IF NOT EXISTS juego_plataforma (

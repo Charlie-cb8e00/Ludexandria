@@ -19,7 +19,6 @@ import org.springframework.web.client.RestClientResponseException;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -34,7 +33,6 @@ public class RecomendacionService {
     private static final int MAX_RECOMENDACIONES = 5;
     private static final int MAX_EN_BIBLIOTECA = 2;
     private static final int CATALOGO_LIMIT = 100;
-    private static final int MAX_JUEGOS_METADATOS_GEMINI = 40;
     private static final int MAX_CANDIDATOS_PENDIENTES_GEMINI = 15;
     private static final int MAX_CANDIDATOS_CATALOGO_GEMINI = 35;
     private static final Set<String> ESTADOS_RECOMENDABLES = Set.of("pendiente", "jugando");
@@ -101,24 +99,12 @@ public class RecomendacionService {
                 .filter(item -> encajaConTiempo(item.getJuego(), tiempo))
                 .map(item -> new CandidatoLocal(item.getJuego(), true, item.getEstado(), item.getNotaPersonal()))
                 .toList();
+        List<CandidatoLocal> pendientesValidos = pendientesConTiempo.stream()
+                .filter(candidato -> cumplePreferencias(candidato.juego(), req))
+                .toList();
         List<CandidatoLocal> catalogo = juegoDao.findNotInLibrary(idUsuario, CATALOGO_LIMIT).stream()
                 .filter(juego -> encajaConTiempo(juego, tiempo))
                 .map(juego -> new CandidatoLocal(juego, false, null, null))
-                .toList();
-        Map<Long, Juego> juegosPorId = new LinkedHashMap<>();
-        for (CandidatoLocal candidato : pendientesConTiempo) {
-            agregarSiFaltanMetadatos(juegosPorId, candidato.juego(), req);
-        }
-        for (CandidatoLocal candidato : catalogo) {
-            agregarSiFaltanMetadatos(juegosPorId, candidato.juego(), req);
-        }
-        List<Juego> incompletos = juegosPorId.values().stream()
-                .limit(MAX_JUEGOS_METADATOS_GEMINI)
-                .toList();
-        String advertenciaMetadatos = completarMetadatos(idUsuario, incompletos);
-
-        List<CandidatoLocal> pendientesValidos = pendientesConTiempo.stream()
-                .filter(candidato -> cumplePreferencias(candidato.juego(), req))
                 .toList();
         List<CandidatoLocal> noEnBiblioteca = catalogo.stream()
                 .filter(candidato -> cumplePreferencias(candidato.juego(), req))
@@ -129,6 +115,7 @@ public class RecomendacionService {
                     faltanMetadatos(candidato.juego(), req))
                     || pendientesConTiempo.stream().map(CandidatoLocal::juego)
                     .anyMatch(juego -> faltanMetadatos(juego, req));
+<<<<<<< HEAD
             String aviso = "No hay juegos disponibles que cumplan todos los filtros elegidos.";
             if (faltanMetadatos) {
                 aviso = "Faltan metadatos de plataforma o género para comprobar esos filtros. ";
@@ -140,6 +127,12 @@ public class RecomendacionService {
                     aviso += "Gemini no pudo verificar los datos de estos juegos; prueba Steam o quita un filtro.";
                 }
             }
+=======
+            String aviso = faltanMetadatos
+                    ? "Faltan metadatos de plataforma o género para comprobar esos filtros. "
+                    + "Configura RAWG_API_KEY y vuelve a buscar esos juegos."
+                    : "No hay juegos disponibles que cumplan todos los filtros elegidos.";
+>>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
             return new RecomendacionResponse(List.of(), aviso, "local");
         }
 
@@ -176,6 +169,7 @@ public class RecomendacionService {
         } catch (ApiException e) {
             throw e;
         } catch (GeminiService.GeminiException | RestClientException e) {
+<<<<<<< HEAD
             String causa = diagnosticoGemini(e);
             log.warn("Gemini no pudo generar recomendaciones; se usará la selección local ({})", causa);
             return new RecomendacionResponse(
@@ -257,6 +251,15 @@ public class RecomendacionService {
                     : e.getClass().getSimpleName();
             log.warn("Gemini no pudo completar metadatos de juegos ({})", causa);
             return "Gemini no pudo completar los metadatos ahora; prueba de nuevo o quita un filtro.";
+=======
+            String causa = e instanceof RestClientResponseException responseException
+                    ? "HTTP " + responseException.getStatusCode()
+                    : e.getClass().getSimpleName();
+            log.warn("Gemini no pudo generar recomendaciones; se usará la selección local ({})", causa);
+            return new RecomendacionResponse(
+                    recomendacionesLocales(pendientesValidos, noEnBiblioteca, tiempo, req),
+                    "Gemini no está disponible; se muestran recomendaciones locales.", "local");
+>>>>>>> parent of 2f00c16 (Merge branch 'master' of https://github.com/Charlie-cb8e00/Ludexandria)
         }
     }
 
